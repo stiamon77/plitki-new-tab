@@ -4,6 +4,8 @@
 
 [Русский](README.ru.md)
 
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai)**
+
 Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of your sites. No ads, no accounts, no tracking, no server of ours: your data stays in your browser and, if you want, in a folder you choose.
 
 ![Plitki](store/en/1-tiles.png)
@@ -22,7 +24,11 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 - **Import and export.** Plitki backup (JSON) and browser bookmarks (HTML).
 - English and Russian interface, dark and light themes.
 
-## Install from source
+## Install
+
+**From the store:** open [Plitki in the Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai) and click **Add to Chrome**. It updates by itself.
+
+**From GitHub:** the full build, which can take page screenshots by itself. You update it by hand.
 
 1. Download `plitki-<version>.zip` from [the latest release](https://github.com/stiamon77/plitki-new-tab/releases/latest), or build it yourself, and unpack it.
 2. Open `chrome://extensions` and turn on **Developer mode**.

@@ -4,6 +4,8 @@
 
 [English](README.md)
 
+**[Установить из Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai)**
+
 Plitki заменяет новую вкладку Chrome плитками твоих сайтов. Без рекламы, аккаунтов, слежки и нашего сервера: данные лежат в браузере и, если захочешь, в папке, которую ты выберешь сам.
 
 ![Plitki](store/ru/1-tiles.png)
@@ -22,7 +24,11 @@ Plitki заменяет новую вкладку Chrome плитками тво
 - **Перенос.** Копия Plitki (JSON) и закладки браузера (HTML).
 - Русский и английский интерфейс, тёмная и светлая темы.
 
-## Установка из исходников
+## Установка
+
+**Из магазина:** открой [Plitki в Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai) и нажми **Установить**. Обновляется само.
+
+**С GitHub:** полная сборка, она сама делает снимки страниц. Обновлять нужно вручную.
 
 1. Скачай `plitki-<версия>.zip` из [последнего релиза](https://github.com/stiamon77/plitki-new-tab/releases/latest) или собери сам и распакуй.
 2. Открой `chrome://extensions` и включи **Режим разработчика**.

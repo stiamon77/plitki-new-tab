@@ -34,7 +34,7 @@ Plitki превращает новую вкладку в плитки твоих
 
 Открытый код, GPL-3.0: https://github.com/stiamon77/plitki-new-tab
 
-**Graphics:** `store/en/*.png`, `store/ru/*.png` (1280×800), `store/promo-440x280.png`
+**Graphics:** `store/icon-128x128.png` (store icon), `store/en/*.png`, `store/ru/*.png` (1280×800), `store/promo-440x280.png`
 
 **Homepage:** https://github.com/stiamon77/plitki-new-tab
 **Support:** https://github.com/stiamon77/plitki-new-tab/issues

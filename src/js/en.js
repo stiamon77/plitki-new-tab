@@ -10,7 +10,7 @@ export const EN = {
   'Сайт не ответил. Открой его и нажми кнопку Plitki на панели браузера': 'The site didn’t respond. Open it and click the Plitki button on the browser toolbar',
   'Снимок можно сделать только для сайта': 'Screenshots work only for websites', 'Открываю сайт на несколько секунд и делаю снимок…': 'Opening the site for a few seconds to take a screenshot…',
   'Без разрешения Chrome снимок сделать нельзя': 'Chrome needs your permission to take a screenshot', 'Снимок': 'Screenshot', 'Снимок готов': 'Screenshot is ready',
-  'Снимок не вышел: ': 'Screenshot failed: ', 'сайт не открылся или окно закрыли': 'the site didn’t open or its window was closed',
+  'Снимок не вышел: ': 'Screenshot failed: ', 'окно закрыли раньше времени': 'the window was closed too early', 'Chrome не разрешает снимать страницы своего магазина': 'Chrome doesn’t allow screenshots of its own store pages', '. Выбери логотип или вставь картинку': '. Choose a logo or paste an image',
   'страница не открылась': 'the page didn’t open', 'страница пустая': 'the page is blank',
   'Картинка вставлена': 'Image added', 'Это не картинка или файл повреждён': 'This is not an image, or the file is damaged', 'Это не картинка': 'This is not an image',
   'Адрес картинки или Ctrl+V': 'Image address or Ctrl+V', 'Адрес картинки': 'Image address', 'Загружаю…': 'Loading…',

@@ -3,7 +3,7 @@ import { T } from './i18n.js';
 import { S, groups, tiles, set, setQuick, commit, uid, fixUrl, saveImage, imageUrl, lastOrder, cfg } from './state.js';
 import { findLogos, findOnSite, askSite, fromUrl, hostOf, isIp, AUTO } from './logos.js';
 import { shrink, pickBacking } from './image.js';
-import { shoot, askIcons, mayLook, SHOTS } from './shot.js';
+import { shoot, askIcons, mayLook, noShot, SHOTS } from './shot.js';
 import { letterFace, h } from './ui.js';
 
 // opt: { id, url, name, group, extra(addCandidates), done(), popup }
@@ -55,13 +55,16 @@ export function mountEditor(root, opt = {}) {
     note.classList.remove('err');
     note.replaceChildren(T('Искать логотипы в каталогах Wikidata и jsDelivr? Туда уйдут адрес сайта без пути, например example.com, и название плитки.'), h('span', { className: 'row', style: 'margin-top:8px' }, answer('yes', T('Искать')), answer('no', T('Не искать'))));
   }
-  const willShoot = () => SHOTS && !old && !opt.popup && cfg('autoShot') && !blob && !chosenByHand;
+  const willShoot = () => SHOTS && !noShot(hostOf(fixUrl(url.value)) ?? '') && !old && !opt.popup && cfg('autoShot') && !blob && !chosenByHand;
   async function lookup() {
     const u = fixUrl(url.value); if (!u) return say(T('Сначала впиши адрес сайта'), true);
     const my = ++run; found = found.filter(c => c.keep); say(T('Ищу логотип…')); if (!isIp(hostOf(u))) await askIcons(!opt.popup); // из окошка на панели не спросить: диалог его закрывает
     const res = await findLogos(u, name.value, x => { if (my === run) addFound(x); });
     if (my !== run || dead) return;
     if (!chosenByHand && res[0]?.score >= AUTO) { await use(res[0].blob, 'contain'); res[0].blob = blob; draw(); }
+    // снять такую страницу нельзя, поэтому берём хотя бы её значок
+    const mark = noShot(hostOf(u)) && res.find(c => c.src === T('Значок сайта'));
+    if (mark && !chosenByHand && !blob) { await use(mark.blob, 'contain'); mark.blob = blob; draw(); }
     say(res.length || opt.popup ? T('Нажми на вариант, чтобы выбрать') : T('В каталогах не нашлось. ') + (willShoot() ? T('Если картинку не выбрать, при добавлении сделаю снимок сайта сам') : T('Попробуй «Снимок сайта» или «На самом сайте»')));
   }
   async function site() {
@@ -75,18 +78,20 @@ export function mountEditor(root, opt = {}) {
   // Сборка для магазина: снимок делает кнопка на панели, ей доступ ко всем сайтам не нужен.
   function visit() {
     const u = fixUrl(url.value); if (!/^https?:/.test(u)) return say(T('Сначала впиши адрес сайта'), true);
+    if (noShot(hostOf(u))) return say(T('Chrome не разрешает снимать страницы своего магазина') + T('. Выбери логотип или вставь картинку'), true);
     localStorage.group = group.value; dead = true; opt.done?.(null); chrome.tabs.create({ url: u });
   }
   // Снимок сайта: по кнопке или сам при добавлении, если картинки нет.
   async function snap(byHand) {
     const u = fixUrl(url.value); if (!u) { say(T('Сначала впиши адрес сайта'), true); return false; }
     if (!/^https?:/.test(u)) { say(T('Снимок можно сделать только для сайта'), true); return false; }
+    if (noShot(hostOf(u))) { say(T('Chrome не разрешает снимать страницы своего магазина') + T('. Выбери логотип или вставь картинку'), true); return false; }
     busy = true; form.inert = true; say(T('Открываю сайт на несколько секунд и делаю снимок…'));
     try {
       const p = await shoot(u); if (!p) { say(T('Без разрешения Chrome снимок сделать нельзя'), true); return false; }
       if (byHand) chosenByHand = true;
       await use(p.blob, 'cover'); addFound([{ ...p, blob, src: T('Снимок'), score: 20, fit: 'cover', keep: 1 }]); draw(); say(T('Снимок готов')); return true;
-    } catch (e) { console.warn('снимок', e); say(T('Снимок не вышел: ') + (e.known ? e.message : T('сайт не открылся или окно закрыли')), true); return false; }
+    } catch (e) { console.warn('снимок', e); say(T('Снимок не вышел: ') + (e.known ? e.message : e.message || String(e)), true); return false; }
     finally { busy = false; form.inert = false; }
   }
   async function takeBlob(b) {

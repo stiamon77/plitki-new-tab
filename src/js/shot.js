@@ -59,8 +59,13 @@ async function picture(win) {
   return { blob: await c.convertToBlob({ type: 'image/webp', quality: .9 }), w, h: c.height, empty: hi - lo < 8 };
 }
 
+// Страницы своего магазина Chrome не даёт расширениям ни читать, ни снимать, с любыми правами.
+export const noShot = host => /^(chrome|chromewebstore)\.google\.com$/i.test(host);
+const fail = text => Object.assign(new Error(text), { known: true });
+const STORE_PAGE = () => T('Chrome не разрешает снимать страницы своего магазина');
+
 // Вызывать прямо из нажатия. null — не разрешили. Ошибка — сайт не открылся.
-export const shoot = url => navigator.locks.request('plitki-shot', async () => {
+export const shoot = url => noShot(new URL(url).hostname) ? Promise.reject(fail(STORE_PAGE())) : navigator.locks.request('plitki-shot', async () => {
   const own = []; for (const o of OWN) if (await has(o)) own.push(o);
   await db.update('kv', 'lost', l => [...new Set([...(l ?? []), ...own])]);
   if (!await chrome.permissions.request(ALL)) { await db.put('kv', 'lost', []); return null; }
@@ -69,12 +74,21 @@ export const shoot = url => navigator.locks.request('plitki-shot', async () => {
     const me = await chrome.windows.getCurrent();
     win = await chrome.windows.create({ url, type: 'popup', width: 1280, height: 860, left: Math.max(0, (me.left ?? 0) + 40), top: Math.max(0, (me.top ?? 0) + 40), focused: true });
     const id = win.tabs[0].id; chrome.tabs.update(id, { muted: true }).catch(() => {});
-    for (let t = 0; t < 150; t++) { const x = await chrome.tabs.get(id); if (x.status === 'complete' && /^(https?|file):/.test(x.url ?? '')) break; await wait(100); }
-    const run = () => chrome.scripting.executeScript({ target: { tabId: id }, func: settle }).then(r => r[0]?.result);
-    if (!await run()) throw Object.assign(new Error(T('страница не открылась')), { known: true });
+    const tab = () => chrome.tabs.get(id).catch(() => { throw fail(T('окно закрыли раньше времени')); });
+    for (let tries = 0; ; tries++) { // сайт может перейти на другую страницу (например, на вход) — тогда ждём ещё раз
+      for (let t = 0; t < 150; t++) { const x = await tab(); if (x.status === 'complete' && /^(https?|file):/.test(x.url ?? '')) break; await wait(100); }
+      try { if ((await chrome.scripting.executeScript({ target: { tabId: id }, func: settle }))[0]?.result) break; throw new Error('пусто'); }
+      catch (e) {
+        const x = await tab();
+        if (x.url && noShot(new URL(x.url).hostname)) throw fail(STORE_PAGE());
+        if (/error page/i.test(e.message)) throw fail(T('страница не открылась'));
+        if (tries >= 3) { console.warn('снимок', e); break; } // прочитать нельзя, но снять ещё можно
+        await wait(300);
+      }
+    }
     let p = await picture(win.id);
     if (p.empty) { await wait(2000); p = await picture(win.id); }
-    if (p.empty) throw Object.assign(new Error(T('страница пустая')), { known: true });
+    if (p.empty) throw fail(T('страница пустая'));
     return p;
   } finally {
     await chrome.permissions.remove(ALL).catch(() => {});

@@ -163,51 +163,73 @@ document.addEventListener('drop', async e => {
 });
 
 // ---------- настройки ----------
-const sel = (k, label, opts) => h('label', { className: 'f' }, label, h('select', { onchange: e => st.setCfg(k, e.target.value) }, opts.map(([v, n]) => h('option', { value: v, selected: v === st.cfg(k) }, n))));
-const range = (k, label, min, max) => h('label', { className: 'f' }, label, h('input', { type: 'range', min, max, value: st.cfg(k), onchange: e => st.setCfg(k, +e.target.value), oninput: e => { if (k === 'size') document.documentElement.style.setProperty('--tile', e.target.value + 'px'); if (k === 'quickSize') document.documentElement.style.setProperty('--quick', e.target.value + 'px'); if (k === 'fontSize') document.documentElement.style.setProperty('--fs', e.target.value + 'px'); if (k === 'bgDim') document.documentElement.style.setProperty('--dim', e.target.value / 100); } }));
-const check = (k, label) => h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: st.cfg(k), onchange: e => st.setCfg(k, e.target.checked) }), h('span', {}, label));
-const btn = (n, fn, cls = '') => h('button', { type: 'button', className: 'btn ' + cls, onclick: fn }, n);
+// Одна строка — одна настройка: подпись слева, выбор справа. Пояснение раскрывается по «?».
+const open = new Set();
+const help = (id, text) => { const on = open.has(id), b = h('button', { type: 'button', className: 'q-help', ariaLabel: T('Пояснение'), onclick: e => { e.preventDefault(); on ? open.delete(id) : open.add(id); drawSettings(); } }, '?'); b.setAttribute('aria-expanded', on); b.dataset.f = 'help-' + id; return [b, on ? h('p', { className: 'note' }, text) : null]; };
+const line = (label, ctl, hint) => { const [b, text] = hint ? help(label, hint) : []; return [h('div', { className: 'line' }, h('span', { className: 'lab' }, label, b ?? null), ctl), text ?? null]; };
+const key = (e, k) => { e.dataset.f = k; return e; };
+const pick = (k, label, opts, { hint, on } = {}) => line(label, key(h('select', { ariaLabel: label, onchange: async e => { await st.setCfg(k, e.target.value); on?.(); } }, opts.map(([v, n]) => h('option', { value: v, selected: v === st.cfg(k) }, n))), k), hint);
+const seg = (k, label, opts) => line(label, h('div', { className: 'seg', role: 'group', ariaLabel: label }, opts.map(([v, n]) => { const b = key(h('button', { type: 'button', onclick: () => st.setCfg(k, v) }, n), k + v); b.setAttribute('aria-pressed', v === st.cfg(k)); return b; })));
+const LIVE = { size: '--tile', quickSize: '--quick', fontSize: '--fs', bgDim: '--dim' };
+const range = (k, label, min, max) => {
+  const unit = k === 'bgDim' ? '%' : 'px', out = h('output', {}, `${st.cfg(k)} ${unit}`);
+  return line(label, h('div', { className: 'slide' }, key(h('input', { type: 'range', ariaLabel: label, min, max, value: st.cfg(k), onchange: e => st.setCfg(k, +e.target.value), oninput: e => { const v = +e.target.value; out.textContent = `${v} ${unit}`; document.documentElement.style.setProperty(LIVE[k], k === 'bgDim' ? v / 100 : v + 'px'); } }), k), out));
+};
+const check = (k, label, hint) => line(label, key(h('input', { type: 'checkbox', className: 'switch', role: 'switch', ariaLabel: label, checked: st.cfg(k), onchange: e => st.setCfg(k, e.target.checked) }), k), hint);
+const btn = (n, fn, cls = '') => key(h('button', { type: 'button', className: 'btn ' + cls, onclick: fn }, n), n);
 const choose = (accept, fn, many = false) => { const f = $('file'); f.value = ''; f.accept = accept; f.multiple = many; f.onchange = () => f.files[0] && fn(many ? [...f.files] : f.files[0]); f.click(); };
 const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { if (e.name !== 'AbortError') toast(T('Не получилось: ') + e.message); } };
+const sub = (title, ...rest) => h('section', {}, title ? h('h3', {}, title) : null, ...rest);
+const EVERY = () => [['tab', T('Каждую новую вкладку')], ['hour', T('Раз в час')], ['day', T('Раз в день')], ['off', T('Только вручную')]];
+
+const PART = {
+  tiles: () => [range('size', T('Размер'), 110, 340), check('titles', T('Подписи')), st.cfg('titles') ? [seg('caption', T('Что в подписи'), [['name', T('Название')], ['url', T('Адрес')]]), range('fontSize', T('Размер подписи'), 11, 20)] : null,
+    pick('open', T('Открывать сайт'), [['cur', T('В этой вкладке')], ['new', T('В новой вкладке')], ['bg', T('В новой, в фоне')]])],
+  quick: () => [check('quick', T('Показывать ряд'), st.quick().length ? T`Плиток в ряду: ${st.quick().length}. Порядок меняется перетаскиванием.` : T('Пока пусто. Добавить плитку: правой кнопкой по ней → «В быстрый доступ», или галочкой в окне плитки.')),
+    st.cfg('quick') ? [range('quickSize', T('Размер'), 36, 160), check('quickTitles', T('Подписи')), seg('quickAlign', T('Расположение'), [['left', T('Слева')], ['center', T('По центру')]])] : null],
+  theme: () => seg('theme', T('Тема'), [['dark', T('Тёмная')], ['light', T('Светлая')]]),
+  bg: () => {
+    const m = st.cfg('bgMode'), name = sync.folderName(), s = sync.status;
+    return [pick('bgMode', T('Что показывать'), [['color', T('Цвет')], ['image', T('Одна картинка')], ['folder', T('Моя папка')], ['web', T('Из интернета')], ['mix', T('Интернет и папка')]]),
+      m === 'color' ? line(T('Цвет'), h('input', { type: 'color', ariaLabel: T('Цвет'), value: st.cfg('bgColor'), onchange: e => st.setCfg('bgColor', e.target.value) })) : null,
+      m === 'image' ? line(T('Картинка'), btn(T('Выбрать'), () => choose('image/*', guard(async f => { const n = await st.saveImage(await shrink(f, 2560)); await st.setCfg('bgImage', n); })))) : null,
+      usesFolder() || usesWeb() ? pick('bgRotate', T('Менять'), EVERY()) : null,
+      usesFolder() ? check('bgRandom', T('В случайном порядке'), m === 'mix' ? T('Если выключить: по очереди картинка с сайта и картинка из папки. Файлы из папки идут по имени.') : T('Если выключить, файлы идут по имени.')) : null,
+      usesWeb() ? webSettings() : null,
+      usesFolder() ? [line(T('Папка с картинками'), h('span', { className: 'val' }, !name ? T('не выбрана') : folderCount === null ? (s.code === 'need' ? T('нужен доступ') : T('проверяю…')) : folderCount ? T`картинок: ${folderCount}` : T('пока пуста')), T('Это папка backgrounds внутри папки синхронизации. Новые картинки подхватятся сами в течение минуты. Лучше всего 2560×1440, jpg, png или webp.')),
+        !name ? h('div', { className: 'row' }, btn(T('Выбрать папку'), guard(sync.pick), 'main')) : null] : null,
+      m !== 'color' ? [pick('bgFit', T('Размещение'), [['cover', T('Заполнить')], ['contain', T('Целиком')], ['tile', T('Замостить')]]), range('bgDim', T('Затемнение'), 0, 80)] : null,
+      usesFolder() || usesWeb() ? h('p', { className: 'note', id: 'origin' }, T('Сейчас на экране: '), ...(origin ? originLine(origin) : [T('прежняя картинка, новая ещё не загрузилась')])) : null];
+  },
+  logos: () => [check('autoLogo', T('Искать логотип сразу'), GICONS ? T('При поиске логотипа имя сайта и название плитки уходят в Google (значки), Wikidata и jsDelivr. Больше ничего не отправляется.') : T('При поиске логотипа имя сайта и название плитки уходят в Wikidata и jsDelivr. Больше ничего не отправляется.')),
+    check('autoShot', T('Нет логотипа: снимок сайта'), SHOTS ? T('Для снимка сайт на несколько секунд открывается в отдельном окне. Chrome один раз спросит доступ ко всем сайтам; расширение берёт его только на время снимка и сразу возвращает.') : T('Снимок делается, когда добавляешь открытый сайт кнопкой Plitki на панели браузера.')),
+    h('div', { className: 'row' }, btn(filling ? T('Остановить') : T('Подобрать всем без картинки'), fillAll))],
+  sync: () => {
+    const s = sync.status, name = sync.folderName();
+    return [line(T('Папка'), h('span', { className: 'val' }, name || T('не выбрана')), T('Выбери папку внутри Google Диска или Nextcloud на этом компьютере. На другом компьютере укажи ту же папку.')),
+      name ? h('div', { className: 'state ' + s.code }, s.text) : null,
+      h('div', { className: 'row' }, s.code === 'need' ? btn(T('Дать доступ'), guard(sync.reconnect), 'main') : null, name && s.code !== 'need' ? btn(T('Синхронизировать'), () => sync.sync()) : null,
+        btn(name ? T('Другая папка') : T('Выбрать папку'), guard(sync.pick), name ? '' : 'main'), name ? btn(T('Отключить'), sync.forget) : null)];
+  },
+  copy: () => [h('p', { className: 'note' }, T('Загрузка добавляет плитки, ничего не удаляя. Подходят копия Plitki, закладки браузера (HTML) и экспорт Speed Dial [FVD], его текст можно вставить прямо сюда: Ctrl+V.')),
+    h('div', { className: 'row' }, btn(T('Сохранить в файл'), guard(exportAll)), btn(T('Загрузить из файла'), () => choose('.json,.html,.htm,.txt', guard(importFiles), true))), fvdBlock()],
+  about: () => [line('Язык / Language', key(h('select', { ariaLabel: 'Язык / Language', onchange: e => setLang(e.target.value) }, [['auto', T('Как в браузере')], ['ru', 'Русский'], ['en', 'English']].map(([v, n]) => h('option', { value: v, selected: v === lang }, n))), 'lang')),
+    h('p', { className: 'note' }, `Plitki ${chrome.runtime.getManifest().version} · `, out(HOME, T('исходный код')), ' · ', out(HOME + '/blob/main/PRIVACY.md', T('конфиденциальность')), ' · ', out(HOME + '/blob/main/LICENSE', 'GPL-3.0'))],
+};
+const TABS = { view: [T('Вид'), () => [sub(null, PART.theme()), sub(T('Плитки'), PART.tiles()), sub(T('Быстрый доступ'), PART.quick())]], bg: [T('Фон'), () => sub(null, PART.bg())],
+  data: [T('Данные'), () => [sub(T('Синхронизация'), PART.sync()), sub(T('Копия и перенос'), PART.copy())]], more: [T('Ещё'), () => [sub(T('Логотипы'), PART.logos()), sub(T('О расширении'), PART.about())]] };
+let tab = 'view';
 
 function drawSettings() {
   if (panel.hidden) return;
-  const s = sync.status, name = sync.folderName(), top = panel.scrollTop, m = st.cfg('bgMode');
-  panel.replaceChildren(
-    h('div', { className: 'head' }, h('h2', {}, T('Настройки')), h('button', { className: 'ico', ariaLabel: T('Закрыть настройки'), onclick: () => panel.hidden = true }, '✕')),
-    h('section', {}, h('h3', {}, T('Синхронизация')),
-      name ? h('div', {}, T('Папка: '), h('b', {}, name)) : h('p', { className: 'note' }, T('Выбери папку внутри Google Диска или Nextcloud на этом компьютере. На другом компьютере укажи ту же папку.')),
-      h('div', { className: 'state ' + s.code }, s.text),
-      h('div', { className: 'row' }, s.code === 'need' ? btn(T('Дать доступ'), guard(sync.reconnect), 'main') : null, name && s.code !== 'need' ? btn(T('Синхронизировать'), () => sync.sync()) : null,
-        btn(name ? T('Другая папка') : T('Выбрать папку'), guard(sync.pick), name ? '' : 'main'), name ? btn(T('Отключить'), sync.forget) : null)),
-    h('section', {}, h('h3', {}, T('Фон')),
-      sel('bgMode', T('Что показывать'), [['color', T('Цвет')], ['image', T('Одна картинка')], ['folder', T('Папка backgrounds, с автосменой')], ['web', T('Подбирать из интернета')], ['mix', T('Из интернета и из папки, вперемешку')]]),
-      m === 'color' ? h('label', { className: 'f' }, T('Цвет'), h('input', { type: 'color', value: st.cfg('bgColor'), onchange: e => st.setCfg('bgColor', e.target.value) })) : null,
-      m === 'image' ? h('div', { className: 'row' }, btn(T('Выбрать картинку'), () => choose('image/*', guard(async f => { const n = await st.saveImage(await shrink(f, 2560)); await st.setCfg('bgImage', n); })))) : null,
-      usesFolder() ? [m === 'mix' ? null : sel('bgRotate', T('Менять'), [['tab', T('Каждую новую вкладку')], ['hour', T('Раз в час')], ['day', T('Раз в день')], ['off', T('Только вручную')]]),
-        name ? h('div', {}, T('Картинки клади сюда:'), h('div', { className: 'path' }, `${name} \\ backgrounds`)) : null,
-        h('p', { className: 'note' }, !name ? T('Сначала выбери папку синхронизации (раздел выше). Внутри неё появится папка backgrounds, туда и клади картинки.')
-          : folderCount === null ? (s.code === 'need' ? T('Нужен доступ к папке: нажми «Дать доступ» в разделе «Синхронизация».') : T('Проверяю папку…'))
-          : (folderCount ? T`Картинок в папке: ${folderCount}. ` : T('Папка пока пуста. ')) + T('Это папка внутри той, что выбрана для синхронизации. Новые картинки подхватятся сами в течение минуты. Лучше всего 2560×1440, jpg, png или webp.'))] : null,
-      usesFolder() ? [check('bgRandom', T('В случайном порядке')), st.cfg('bgRandom') ? null : h('p', { className: 'note' }, m === 'mix' ? T('По очереди: картинка с сайта, картинка из папки. Файлы из папки идут по имени.') : T('По очереди: файлы идут по имени.'))] : null,
-      usesWeb() ? webSettings() : null,
-      usesFolder() || usesWeb() ? h('p', { className: 'note', id: 'origin' }, h('b', {}, T('Сейчас на экране: ')), ...(origin ? originLine(origin) : [T('прежняя картинка, новая ещё не загрузилась')])) : null,
-      m !== 'color' ? [sel('bgFit', T('Размещение'), [['cover', T('Заполнить')], ['contain', T('Целиком')], ['tile', T('Замостить')]]), range('bgDim', T('Затемнение'), 0, 80)] : null),
-    h('section', {}, h('h3', {}, T('Плитки')), range('size', T('Размер'), 110, 340), range('fontSize', T('Размер подписи'), 11, 20), check('titles', T('Показывать подписи')), sel('caption', T('Что в подписи'), [['name', T('Название')], ['url', T('Адрес')]]),
-      sel('open', T('Открывать сайт'), [['cur', T('В этой вкладке')], ['new', T('В новой вкладке')], ['bg', T('В новой вкладке, в фоне')]]), sel('theme', T('Тема'), [['dark', T('Тёмная')], ['light', T('Светлая')]])),
-    h('section', {}, h('h3', {}, T('Быстрый доступ')), check('quick', T('Показывать ряд над меню')),
-      st.cfg('quick') ? [range('quickSize', T('Размер'), 36, 160), check('quickTitles', T('Подписи')), sel('quickAlign', T('Расположение'), [['left', T('Слева')], ['center', T('По центру')]]),
-        h('p', { className: 'note' }, st.quick().length ? T`Плиток в ряду: ${st.quick().length}. Порядок меняется перетаскиванием.` : T('Пока пусто. Добавить плитку: правой кнопкой по ней → «В быстрый доступ», или галочкой в окне плитки.'))] : null),
-    h('section', {}, h('h3', {}, T('Логотипы')), check('autoLogo', T('Искать логотип сразу, как вписан адрес')), check('autoShot', T('Логотипа нет: делать снимок сайта')),
-      h('p', { className: 'note' }, SHOTS ? T('Для снимка сайт на несколько секунд открывается в отдельном окне. Chrome один раз спросит доступ ко всем сайтам; расширение берёт его только на время снимка и сразу возвращает.') : T('Снимок делается, когда добавляешь открытый сайт кнопкой Plitki на панели браузера.')),
-      h('p', { className: 'note' }, GICONS ? T('При поиске логотипа имя сайта и название плитки уходят в Google (значки), Wikidata и jsDelivr. Больше ничего не отправляется.') : T('При поиске логотипа имя сайта и название плитки уходят в Wikidata и jsDelivr. Больше ничего не отправляется.')),
-      h('div', { className: 'row' }, btn(filling ? T('Остановить') : T('Подобрать всем без картинки'), fillAll))),
-    h('section', {}, h('h3', {}, T('Копия данных')), h('p', { className: 'note' }, T('Загрузка добавляет плитки к имеющимся, ничего не удаляя. Подходит копия из Plitki, файл закладок браузера (HTML) и экспорт Speed Dial [FVD]. Текст из окна экспорта FVD можно просто вставить сюда: Ctrl+V.')),
-      h('div', { className: 'row' }, btn(T('Сохранить в файл'), guard(exportAll)), btn(T('Загрузить из файла'), () => choose('.json,.html,.htm,.txt', guard(importFiles), true))), fvdBlock()),
-    h('section', {}, h('h3', {}, T('О расширении')),
-      h('label', { className: 'f' }, 'Язык / Language', h('select', { onchange: e => setLang(e.target.value) }, [['auto', T('Как в браузере')], ['ru', 'Русский'], ['en', 'English']].map(([v, n]) => h('option', { value: v, selected: v === lang }, n)))),
-      h('p', { className: 'note' }, `Plitki ${chrome.runtime.getManifest().version} · `, out(HOME, T('исходный код')), ' · ', out(HOME + '/blob/main/PRIVACY.md', T('конфиденциальность')), ' · ', out(HOME + '/blob/main/LICENSE', 'GPL-3.0'))));
-  panel.scrollTop = top;
+  const top = panel.scrollTop, was = panel.contains(document.activeElement) ? document.activeElement.dataset.f : null, s = sync.status;
+  const close = h('button', { className: 'ico', ariaLabel: T('Закрыть настройки'), onclick: () => panel.hidden = true }, '✕');
+  const names = Object.keys(TABS), go = (t, focus) => { tab = t; panel.scrollTop = 0; drawSettings(); if (focus) panel.querySelector('[role=tab][aria-selected=true]').focus(); };
+  const tabs = h('div', { className: 'tabs', role: 'tablist', onkeydown: e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(names[(names.indexOf(tab) + d + names.length) % names.length], true); } } },
+    names.map(k => { const b = key(h('button', { type: 'button', role: 'tab', tabIndex: k === tab ? 0 : -1, onclick: () => go(k, true) }, TABS[k][0]), 'tab-' + k); b.setAttribute('aria-selected', k === tab); return b; }));
+  panel.replaceChildren(h('div', { className: 'top' }, h('div', { className: 'head' }, h('h2', {}, T('Настройки')), close), tabs),
+    tab !== 'data' && (s.code === 'need' || s.code === 'error') ? h('div', { className: 'alert' }, h('span', {}, s.text), s.code === 'need' ? btn(T('Дать доступ'), guard(sync.reconnect)) : null) : '', h('div', { role: 'tabpanel' }, TABS[tab][1]()));
+  panel.scrollTop = top; if (was) panel.querySelector(`[data-f="${CSS.escape(was)}"]`)?.focus({ preventScroll: true });
 }
 // Доступ к Wallhaven спрашиваем только здесь, по нажатию кнопки.
 let lack = [], hasKey = false;
@@ -220,17 +242,17 @@ const saveKey = guard(async v => {
 function webSettings() {
   const on = topics(), known = TOPICS.map(t => t[1]);
   const save = list => st.setCfg('webTopics', [...new Set(list)].join(','));
-  const src = st.cfg('webSource'), text = { need: src === 'unsplash' ? T('Нужен ключ Unsplash.') : src === 'both' ? T('Нужно разрешение для Wallhaven или ключ Unsplash.') : T('Нужно разрешение на сайт wallhaven.cc.'), busy: T('Подбираю картинки…'), empty: T('По этим темам подходящих картинок не нашлось. Добавь тему или сними «Только тёмные».'), ok: T('Картинки подобраны. Кнопки вверху справа: следующий фон и сохранить в папку.') };
-  const err = webState.startsWith('error:');
-  const key = h('input', { type: 'password', autocomplete: 'off', spellcheck: false, placeholder: hasKey ? T('Ключ сохранён') : 'Access Key', ariaLabel: 'Access Key Unsplash', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveKey(key.value); } } });
-  return [h('label', { className: 'f' }, T('Откуда'), h('select', { onchange: async e => { await st.setCfg('webSource', e.target.value); recheck(); } }, [['wallhaven', 'Wallhaven'], ['unsplash', 'Unsplash'], ['both', T('Wallhaven и Unsplash')]].map(([v, n]) => h('option', { value: v, selected: v === src }, n)))),
-    src !== 'wallhaven' ? h('div', { className: 'f' }, h('div', { className: 'note' }, T('Ключ Unsplash. Хранится только в этом браузере, в папку не попадает.')), h('div', { className: 'row', style: 'flex-wrap:nowrap' }, key, btn(T('Сохранить'), () => saveKey(key.value)), hasKey ? btn(T('Убрать'), () => saveKey('')) : h('a', { className: 'btn', href: 'https://unsplash.com/oauth/applications', target: '_blank', rel: 'noopener' }, T('Получить')))) : null,
-    sel('bgRotate', T('Менять'), [['tab', T('Каждую новую вкладку')], ['hour', T('Раз в час')], ['day', T('Раз в день')], ['off', T('Только вручную')]]),
-    h('div', { className: 'f' }, h('div', { className: 'note' }, T('Темы, можно несколько')), h('div', { className: 'row chips' }, TOPICS.map(([n, q]) => { const b = h('button', { type: 'button', className: 'chip', onclick: () => save(on.includes(q) ? on.filter(x => x !== q) : [...on, q]) }, n); b.setAttribute('aria-pressed', on.includes(q)); return b; }))),
-    h('label', { className: 'f' }, T('Свои темы, по-английски, через запятую'), h('input', { type: 'text', value: on.filter(x => !known.includes(x)).join(', '), placeholder: 'lighthouse, northern lights', onchange: e => save([...on.filter(x => known.includes(x)), ...e.target.value.split(',').map(x => x.trim().slice(0, 60)).filter(Boolean)]) })),
+  const src = st.cfg('webSource'), text = { need: src === 'unsplash' ? T('Нужен ключ Unsplash.') : src === 'both' ? T('Нужно разрешение для Wallhaven или ключ Unsplash.') : T('Нужно разрешение на сайт wallhaven.cc.'), busy: T('Подбираю картинки…'), empty: T('По этим темам подходящих картинок не нашлось. Добавь тему или сними «Только тёмные».') };
+  const err = webState.startsWith('error:'), say = err ? T('Не получилось: ') + webState.slice(6) : text[webState];
+  const inp = h('input', { type: 'password', autocomplete: 'off', spellcheck: false, placeholder: 'Access Key', ariaLabel: 'Access Key Unsplash', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveKey(inp.value); } } });
+  return [pick('webSource', T('Откуда'), [['wallhaven', 'Wallhaven'], ['unsplash', 'Unsplash'], ['both', T('Wallhaven и Unsplash')]], { on: recheck }),
+    src === 'wallhaven' ? null : [line(T('Ключ Unsplash'), hasKey ? h('span', { className: 'val' }, T('сохранён'), btn(T('Убрать'), () => saveKey(''))) : h('a', { className: 'btn', href: 'https://unsplash.com/oauth/applications', target: '_blank', rel: 'noopener' }, T('Получить')), T('Хранится только в этом браузере, в папку не попадает.')),
+      hasKey ? null : h('div', { className: 'row keyrow' }, inp, btn(T('Сохранить'), () => saveKey(inp.value)))],
+    say ? h('div', { className: 'state ' + (err ? 'error' : webState) }, say) : null,
+    lack.includes('wallhaven') ? h('div', { className: 'row' }, btn(T('Разрешить wallhaven.cc'), askWeb, 'main')) : null,
     check('webDark', T('Только тёмные')),
-    h('div', { className: 'state ' + (err ? 'error' : webState) }, err ? T('Не получилось: ') + webState.slice(6) : text[webState] ?? ''),
-    lack.includes('wallhaven') ? h('div', { className: 'row' }, btn(T('Разрешить wallhaven.cc'), askWeb, 'main')) : null];
+    h('div', { className: 'f' }, h('span', {}, T('Темы, можно несколько')), h('div', { className: 'row chips' }, TOPICS.map(([n, q]) => { const b = key(h('button', { type: 'button', className: 'chip', onclick: () => save(on.includes(q) ? on.filter(x => x !== q) : [...on, q]) }, n), 'chip-' + q); b.setAttribute('aria-pressed', on.includes(q)); return b; })),
+      h('input', { type: 'text', ariaLabel: T('Свои темы, по-английски, через запятую'), value: on.filter(x => !known.includes(x)).join(', '), placeholder: T('Свои, по-английски: lighthouse, aurora'), onchange: e => save([...on.filter(x => known.includes(x)), ...e.target.value.split(',').map(x => x.trim().slice(0, 60)).filter(Boolean)]) }))];
 }
 $('gear').onclick = () => { panel.hidden = !panel.hidden; drawSettings(); recheck(); };
 new MutationObserver(() => {
@@ -313,7 +335,7 @@ async function importTexts(texts) {
   if (data || (pics && moving)) {
     moving = { data: data ?? moving.data, pics: { ...(data ? null : moving.pics), ...pics } };
     if (!moving.data.tiles.length) { moving = null; throw new Error(T('в файле FVD нет плиток')); }
-    drawSettings(); $('fvd')?.scrollIntoView({ block: 'nearest' });
+    tab = 'data'; drawSettings(); $('fvd')?.scrollIntoView({ block: 'nearest' });
   } else if (pics) throw new Error(T('это файл с превью. Выбери его вместе с файлом экспорта FVD'));
   for (const text of rest) await importText(text);
 }
@@ -346,7 +368,7 @@ async function importText(text) {
 
 // ---------- запуск ----------
 sync.onStatus((s, why) => { const p = $('syncpill'); p.hidden = !(s.code === 'need' || s.code === 'error'); p.textContent = s.code === 'need' ? T('Подключить папку') : T('Синхронизация не идёт'); p.title = s.text; drawSettings(); if (why === 'images') { draw(); applyBg(); } });
-$('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') await sync.reconnect(); else { panel.hidden = false; drawSettings(); sync.sync(); } });
+$('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') await sync.reconnect(); else { tab = 'data'; panel.hidden = false; drawSettings(); sync.sync(); } });
 st.onChange(why => { draw(); applyBg(); drawSettings(); if (why === 'local') sync.syncSoon(); });
 await st.load(); await draw(); await applyBg(true);
 sync.init(); tidy();

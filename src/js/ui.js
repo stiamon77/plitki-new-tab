@@ -3,7 +3,7 @@ export function h(tag, props = {}, ...kids) {
   for (const [k, v] of Object.entries(props)) {
     if (k === 'style') e.style.cssText = v; else if (k.startsWith('data-')) e.setAttribute(k, v); else e[k] = v;
   }
-  e.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
+  e.append(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false));
   return e;
 }
 export function letterFace(text, face) {

@@ -1,3 +1,5 @@
+<img src="store/icon-128x128.png" width="96" align="right" alt="">
+
 # Plitki — ad-free new tab for Chrome
 
 [Русский](README.ru.md)
@@ -5,6 +7,11 @@
 Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of your sites. No ads, no accounts, no tracking, no server of ours: your data stays in your browser and, if you want, in a folder you choose.
 
 ![Plitki](store/en/1-tiles.png)
+
+| | |
+|---|---|
+| ![Tile editor](store/en/2-edit.png)<br>Tile editor | ![Wallpapers by topic or from your folder](store/en/3-wallpaper.png)<br>Wallpapers by topic or from your folder |
+| ![Sync through your own folder](store/en/4-sync.png)<br>Sync through your own folder | ![Light theme](store/en/5-light.png)<br>Light theme |
 
 ## What it does
 
@@ -17,7 +24,7 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 
 ## Install from source
 
-1. Download `plitki-<version>.zip` from [Releases](https://github.com/stiamon77/plitki-new-tab/releases), or build it yourself, and unpack it.
+1. Download `plitki-<version>.zip` from [the latest release](https://github.com/stiamon77/plitki-new-tab/releases/latest), or build it yourself, and unpack it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `plitki` folder.
 

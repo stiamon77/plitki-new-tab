@@ -8,7 +8,8 @@ import { findLogos, hostOf, AUTO } from './logos.js';
 import { shrink, pickBacking } from './image.js';
 import { h, letterFace } from './ui.js';
 import { tidy, askIcons, mayLook, SHOTS, GICONS } from './shot.js';
-import { lang, setLang } from './i18n.js';
+import { lang, setLang, RU } from './i18n.js';
+import * as fvd from './fvd.js';
 
 const $ = id => document.getElementById(id);
 const grid = $('grid'), nav = $('groups'), menu = $('menu'), panel = $('settings');
@@ -166,7 +167,7 @@ const sel = (k, label, opts) => h('label', { className: 'f' }, label, h('select'
 const range = (k, label, min, max) => h('label', { className: 'f' }, label, h('input', { type: 'range', min, max, value: st.cfg(k), onchange: e => st.setCfg(k, +e.target.value), oninput: e => { if (k === 'size') document.documentElement.style.setProperty('--tile', e.target.value + 'px'); if (k === 'quickSize') document.documentElement.style.setProperty('--quick', e.target.value + 'px'); if (k === 'fontSize') document.documentElement.style.setProperty('--fs', e.target.value + 'px'); if (k === 'bgDim') document.documentElement.style.setProperty('--dim', e.target.value / 100); } }));
 const check = (k, label) => h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: st.cfg(k), onchange: e => st.setCfg(k, e.target.checked) }), h('span', {}, label));
 const btn = (n, fn, cls = '') => h('button', { type: 'button', className: 'btn ' + cls, onclick: fn }, n);
-const choose = (accept, fn) => { const f = $('file'); f.value = ''; f.accept = accept; f.onchange = () => f.files[0] && fn(f.files[0]); f.click(); };
+const choose = (accept, fn, many = false) => { const f = $('file'); f.value = ''; f.accept = accept; f.multiple = many; f.onchange = () => f.files[0] && fn(many ? [...f.files] : f.files[0]); f.click(); };
 const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { if (e.name !== 'AbortError') toast(T('Не получилось: ') + e.message); } };
 
 function drawSettings() {
@@ -201,8 +202,8 @@ function drawSettings() {
       h('p', { className: 'note' }, SHOTS ? T('Для снимка сайт на несколько секунд открывается в отдельном окне. Chrome один раз спросит доступ ко всем сайтам; расширение берёт его только на время снимка и сразу возвращает.') : T('Снимок делается, когда добавляешь открытый сайт кнопкой Plitki на панели браузера.')),
       h('p', { className: 'note' }, GICONS ? T('При поиске логотипа имя сайта и название плитки уходят в Google (значки), Wikidata и jsDelivr. Больше ничего не отправляется.') : T('При поиске логотипа имя сайта и название плитки уходят в Wikidata и jsDelivr. Больше ничего не отправляется.')),
       h('div', { className: 'row' }, btn(filling ? T('Остановить') : T('Подобрать всем без картинки'), fillAll))),
-    h('section', {}, h('h3', {}, T('Копия данных')), h('p', { className: 'note' }, T('Загрузка добавляет плитки к имеющимся, ничего не удаляя. Подходит копия из Plitki и файл закладок браузера (HTML).')),
-      h('div', { className: 'row' }, btn(T('Сохранить в файл'), guard(exportAll)), btn(T('Загрузить из файла'), () => choose('.json,.html,.htm', guard(importFile))))),
+    h('section', {}, h('h3', {}, T('Копия данных')), h('p', { className: 'note' }, T('Загрузка добавляет плитки к имеющимся, ничего не удаляя. Подходит копия из Plitki, файл закладок браузера (HTML) и экспорт Speed Dial [FVD]. Текст из окна экспорта FVD можно просто вставить сюда: Ctrl+V.')),
+      h('div', { className: 'row' }, btn(T('Сохранить в файл'), guard(exportAll)), btn(T('Загрузить из файла'), () => choose('.json,.html,.htm,.txt', guard(importFiles), true))), fvdBlock()),
     h('section', {}, h('h3', {}, T('О расширении')),
       h('label', { className: 'f' }, 'Язык / Language', h('select', { onchange: e => setLang(e.target.value) }, [['auto', T('Как в браузере')], ['ru', 'Русский'], ['en', 'English']].map(([v, n]) => h('option', { value: v, selected: v === lang }, n)))),
       h('p', { className: 'note' }, `Plitki ${chrome.runtime.getManifest().version} · `, out(HOME, T('исходный код')), ' · ', out(HOME + '/blob/main/PRIVACY.md', T('конфиденциальность')), ' · ', out(HOME + '/blob/main/LICENSE', 'GPL-3.0'))));
@@ -282,9 +283,48 @@ async function exportAll() {
   const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'plitki', version: 1, ...st.S, images })], { type: 'application/json' }));
   h('a', { href: url, download: `plitki-${new Date().toLocaleDateString('sv')}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-async function importFile(f) {
-  toast(T('Загружаю…'));
-  const text = await f.text(); let n = 0;
+// Перенос из Speed Dial [FVD]: сначала показываем, что нашлось, потом по кнопке переносим.
+let moving = null;
+function fvdBlock() {
+  if (!moving) return null;
+  const { data, pics } = moving, c = fvd.count(data, pics), line = (n, text) => n ? h('li', {}, text) : null;
+  const web = h('input', { type: 'checkbox', checked: true });
+  return h('div', { className: 'fvd', id: 'fvd' }, h('b', {}, T`Speed Dial [FVD]: плиток ${data.tiles.length}, групп ${data.groups.size}`),
+    h('ul', {}, line(c.inside, T`превью в файле: ${c.inside}`), line(c.file, T`превью из второго файла: ${c.file}`), line(c.web, T`превью по адресу в интернете: ${c.web}`), line(c.lost, T`превью только внутри FVD, в файл не попали: ${c.lost}`)),
+    c.web ? h('label', { className: 'c' }, web, T('Скачать превью из интернета. Chrome спросит доступ к сайтам, где они лежат; после переноса он снимается')) : null,
+    h('p', { className: 'note' }, c.lost ? [T('Недостающие можно заменить логотипами сразу после переноса или '), out(HOME + '/blob/main/docs/' + (RU ? 'fvd.ru.md' : 'fvd.md'), T('перенести все превью')), '. '] : null, T('Не удаляй FVD, пока не проверишь результат.')),
+    h('div', { className: 'row' }, h('button', { className: 'btn main', disabled: moving.busy, onclick: guard(async () => {
+      moving.busy = true; drawSettings();
+      try {
+        const r = await fvd.run(data, { pics, web: !!c.web && web.checked, say: (i, n) => toast(T`Переношу превью: ${i} из ${n}`) });
+        moving = null; if (!st.tiles(cur).length && r.first) { cur = r.first; draw(); }
+        const text = T`Готово. Новых плиток: ${r.added}, картинок: ${r.pics}, без картинки: ${r.lost}`;
+        r.lost ? toast(text, T('Найти логотипы'), fillAll) : toast(text);
+      } finally { if (moving) moving.busy = false; drawSettings(); }
+    }) }, T('Перенести')), h('button', { className: 'btn', disabled: moving.busy, onclick: () => { moving = null; drawSettings(); } }, T('Отмена'))));
+}
+const importFiles = async files => importTexts(await Promise.all(files.map(f => f.text())));
+async function importTexts(texts) {
+  let pics = null, rest = [], data = null;
+  for (const text of texts) {
+    let j = null; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { /* не JSON */ }
+    if (fvd.isFvd(j)) data = fvd.parse(j); else if (fvd.isPictures(j)) pics = { ...pics, ...j }; else rest.push(text);
+  }
+  if (data || (pics && moving)) {
+    moving = { data: data ?? moving.data, pics: { ...(data ? null : moving.pics), ...pics } };
+    if (!moving.data.tiles.length) { moving = null; throw new Error(T('в файле FVD нет плиток')); }
+    drawSettings(); $('fvd')?.scrollIntoView({ block: 'nearest' });
+  } else if (pics) throw new Error(T('это файл с превью. Выбери его вместе с файлом экспорта FVD'));
+  for (const text of rest) await importText(text);
+}
+// FVD отдаёт экспорт текстом в окне: его можно вставить прямо в Plitki, без файла
+addEventListener('paste', guard(async e => {
+  const text = e.clipboardData?.getData('text/plain') ?? '';
+  if (e.target.closest?.('input, textarea, dialog') || !/^\s*\{/.test(text) || !text.includes('"dials"')) return;
+  e.preventDefault(); panel.hidden = false; await importTexts([text]);
+}));
+async function importText(text) {
+  toast(T('Загружаю…')); let n = 0;
   if (/^\s*</.test(text)) {
     const doc = new DOMParser().parseFromString(text, 'text/html'), made = new Map(), have = new Set(st.tiles().map(t => t.url));
     let o = st.groups().at(-1).o;
@@ -295,7 +335,8 @@ async function importFile(f) {
       const g = made.get(title); st.set('tiles', st.uid(), { url, name: a.textContent.trim() || hostOf(url), g, o: st.lastOrder(g), img: '', fit: 'contain', pad: 14, back: '#ffffff' }); n++;
     }
   } else {
-    const j = JSON.parse(text); if (j.app !== 'plitki') throw new Error(T('это не копия из Plitki'));
+    let j; try { j = JSON.parse(text); } catch { /* ниже */ }
+    if (j?.app !== 'plitki') throw new Error(T('этот файл Plitki не понимает'));
     const c = st.clean(j);
     for (const [name, d] of Object.entries(j.images ?? {})) if (st.IMG_NAME.test(name) && String(d).startsWith('data:image/')) await st.saveImage(await (await fetch(d)).blob());
     for (const p of ['groups', 'tiles', 'settings']) for (const [id, v] of Object.entries(c[p])) { if (v.del) continue; const { u, ...rest } = v; st.set(p, id, rest); if (p === 'tiles') n++; }

@@ -63,7 +63,7 @@ export async function load() { S = merge(blank(), await db.get('kv', 'state')); 
 export async function absorb(other, why = 'sync') {
   const before = JSON.stringify(S);
   const m = await db.update('kv', 'state', cur => merge(merge(cur ?? blank(), S), other));
-  S = m; ready();
+  S = merge(S, m); ready();
   if (JSON.stringify(S) !== before) { bus.postMessage(1); fire(why); }
 }
 const stamp = old => Math.max(Date.now(), (old?.u ?? 0) + 1);
@@ -72,7 +72,8 @@ export function set(part, id, patch) {
   S[part][id] = patch === null ? { del: 1, u: stamp(old) } : { ...(old?.del ? {} : old), ...patch, u: stamp(old) };
 }
 export async function commit() {
-  S = await db.update('kv', 'state', cur => merge(cur ?? blank(), S));
+  const m = await db.update('kv', 'state', cur => merge(cur ?? blank(), S));
+  S = merge(S, m); // пока шла запись, S могли поменять ещё раз
   ready(); bus.postMessage(1); fire('local');
 }
 export const setCfg = (k, v) => { set('settings', k, { v }); return commit(); };

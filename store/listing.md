@@ -54,7 +54,7 @@ Runs a small packaged function on the page the user is adding, only after the to
 Tile images and a small stock of 2560×1440 wallpapers are stored locally in IndexedDB and can exceed the default quota.
 
 **Host permissions (optional, `*://*/*`)**
-Nothing is granted at install. Access is requested at runtime for one specific site after the user presses a button: “From the site” reads that site's logo and the access is removed right away; “Allow wallhaven.cc” loads wallpapers the user turned on. The pattern is broad only because the user may add any site as a tile.
+Nothing is granted at install. Access is requested at runtime only for specific sites after the user presses a button: “From the site” reads that site's logo and the access is removed right away; importing tiles from another speed dial downloads their previews from the sites that host them, and the access is removed when the import ends; “Allow wallhaven.cc” loads wallpapers the user turned on. The pattern is broad only because the user may add any site as a tile.
 
 **Remote code:** No. All code is in the package.
 

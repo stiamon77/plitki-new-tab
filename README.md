@@ -21,7 +21,7 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 - **Tile images.** Looks for a logo in open catalogs or on the site itself, takes a screenshot of the page, or uses your own file, address or Ctrl+V.
 - **Sync through your own folder.** Point Plitki at a folder inside Google Drive, Nextcloud, Dropbox or any other synced folder. Tiles, images and settings travel with it. Each computer writes only its own file.
 - **Wallpapers.** A color, one image, your own folder, or pictures by topic from Wallhaven (no key) and Unsplash (your own free key). Random or in order.
-- **Import and export.** Plitki backup (JSON) and browser bookmarks (HTML).
+- **Import and export.** Plitki backup (JSON), browser bookmarks (HTML) and Speed Dial [FVD] with previews: [how to move](docs/fvd.md).
 - English and Russian interface, dark and light themes.
 
 ## Install
@@ -55,7 +55,7 @@ node tools/build.mjs
 |---|---|
 | `activeTab`, `scripting` | When you click the toolbar button: find the logo on the open page and take its screenshot. Only that page, only then. |
 | `unlimitedStorage` | Tile images and wallpapers are kept in the browser. |
-| Access to sites (optional) | Asked for one site at a time, when you press a button that needs it. |
+| Access to sites (optional) | Asked only for the sites needed, when you press a button that needs them. |
 
 See [PRIVACY.md](PRIVACY.md) for every address Plitki can contact.
 

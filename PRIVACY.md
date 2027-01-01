@@ -1,0 +1,56 @@
+# Privacy policy — Plitki
+
+Last updated: January 1, 2027
+
+Plitki has no server, no accounts, no analytics and no ads. The developer receives no data from the extension.
+
+## What is stored, and where
+
+- **In your browser:** tiles (addresses, names, groups), tile images including page screenshots you make, settings, a small stock of wallpapers, and your Unsplash key if you enter one.
+- **In a folder you choose, if you turn on sync:** tiles, groups, settings and images. The Unsplash key is not written there. If your cloud app uploads that folder, its provider's privacy policy applies.
+
+A screenshot shows what was on the page when it was taken, including content visible only to you. You can delete or replace it at any time.
+
+## What is sent over the network
+
+Requests go straight from your browser to the services below. They see your IP address, as with any website.
+
+| When | Where | What is sent |
+|---|---|---|
+| Logo lookup. In the Chrome Web Store version it starts only after you agree | Wikidata, Wikimedia Commons, jsDelivr | The name of the site (for example `example.com`) and the tile name (when you use the toolbar button, it starts as the page title) |
+| Same, full build from GitHub only, after you allow it | Google site icons (`t1.gstatic.com`) | The name of the site |
+| You click “From the site”, or add an image by its address | That site | An ordinary page or image request |
+| You turn on web wallpapers from Wallhaven | `wallhaven.cc` | The topics you picked |
+| You turn on web wallpapers from Unsplash | `unsplash.com` | The topics you picked, your own Unsplash key, and a notice that a photo was used (required by Unsplash) |
+| You click “Search for image” | Google Search opens in a new tab | The tile name and the word “logo” |
+
+IP addresses and local names (`localhost`, `.local`, `.lan`, `.home`, `.internal`) are never looked up in catalogs.
+
+## Use of data
+
+Data is used only to show your new tab page: tiles, their images and wallpapers. It is not sold, not used for advertising or credit decisions, and not read by people. The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
+## Deleting data
+
+Removing the extension deletes everything it stored in the browser. The sync folder is yours: delete it yourself if you no longer need it.
+
+## Contact
+
+Questions: https://github.com/stiamon77/plitki-new-tab/issues
+
+---
+
+# Политика конфиденциальности — Plitki
+
+У Plitki нет сервера, аккаунтов, аналитики и рекламы. Разработчик не получает от расширения никаких данных.
+
+**Где лежат данные.** В браузере: плитки, картинки, в том числе снимки страниц, настройки, запас фонов и ключ Unsplash, если ты его ввёл. В выбранной тобой папке, если включена синхронизация: плитки, группы, настройки и картинки, но не ключ. На снимок попадает всё, что было видно на странице.
+
+**Что уходит в сеть.** Запросы идут из браузера напрямую, сервисы видят IP-адрес:
+
+- поиск логотипа: имя сайта и название плитки — в Wikidata, Wikimedia Commons и jsDelivr (в версии из магазина только после согласия); в полной сборке с GitHub ещё имя сайта — в Google, если разрешить;
+- «На самом сайте» и картинка по адресу: обычный запрос к этому сайту;
+- фоны из интернета: выбранные темы — в Wallhaven или Unsplash, для Unsplash ещё твой ключ и отметка об использовании фото;
+- «Искать картинку»: открывается поиск Google с названием плитки.
+
+Данные нужны только для показа новой вкладки, не продаются и не используются для рекламы. После удаления расширения всё, что хранилось в браузере, стирается; папка синхронизации остаётся у тебя.

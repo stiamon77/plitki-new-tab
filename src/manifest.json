@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "short_name": "Plitki",
+  "version": "0.6.0",
+  "description": "__MSG_description__",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA39xd1Y3mZyapUSBEBzbB3kMuUxGgXhdwDgQcoMUIE2qTL/Gau/xpCFiXEmvz4WWz6fUvJxixi2kngEF+T/Dp8doPZKTsT53moEolFHovDcJYF4TzasTLoWkOpqWTb0jYpVIjG6T7d8oXSonxGh316tds34wMiWBSFdnuCh6+91mdZ+gOUs+ivu0tj3uIrB7aKlLjXhU6CwF3o0e2uM8dhTNXLzLxMA8UquXOBc5CokKQoxEN3j3uY/irPs76UNudgy33AjzSOQwFQdQYlmmh28i1iosmP0WxQD9zrKu8hpcToG548zAZkhogITWFNviKapGrRdeejoXsNTKTBIrkPQIDAQAB",
+  "minimum_chrome_version": "122",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "__MSG_action__"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "unlimitedStorage"
+  ],
+  "optional_host_permissions": [
+    "https://t1.gstatic.com/faviconV2*",
+    "*://*/*",
+    "<all_urls>"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  },
+  "default_locale": "en",
+  "homepage_url": "https://github.com/stiamon77/plitki-new-tab"
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Новая вкладка</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg"></div><div id="dim"></div>
+<header>
+  <div id="quick" role="navigation" aria-label="Быстрый доступ" hidden></div>
+  <nav id="groups" aria-label="Группы"></nav>
+  <div class="tools">
+    <button id="syncpill" class="pill" hidden></button>
+    <button id="keepbg" class="ico" title="Сохранить этот фон в мою папку" aria-label="Сохранить этот фон в мою папку" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg></button>
+    <button id="nextbg" class="ico" title="Следующий фон" aria-label="Следующий фон" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4"/></svg></button>
+    <button id="gear" class="ico" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  </div>
+</header>
+<main id="grid"></main>
+<div id="credit" hidden></div>
+<dialog id="editor"></dialog>
+<dialog id="ask"></dialog>
+<aside id="settings" hidden aria-label="Настройки"></aside>
+<div id="menu" hidden role="menu"></div>
+<div id="toast" role="status" hidden></div>
+<input id="file" type="file" hidden>
+<script type="module" src="js/newtab.js"></script>
+</body>
+</html>

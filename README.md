@@ -1,0 +1,53 @@
+# Plitki — ad-free new tab for Chrome
+
+[Русский](README.ru.md)
+
+Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of your sites. No ads, no accounts, no tracking, no server of ours: your data stays in your browser and, if you want, in a folder you choose.
+
+![Plitki](store/en/1-tiles.png)
+
+## What it does
+
+- **Tiles and groups.** Drag to reorder, right-click to edit, an extra row of small quick-access tiles.
+- **Tile images.** Looks for a logo in open catalogs or on the site itself, takes a screenshot of the page, or uses your own file, address or Ctrl+V.
+- **Sync through your own folder.** Point Plitki at a folder inside Google Drive, Nextcloud, Dropbox or any other synced folder. Tiles, images and settings travel with it. Each computer writes only its own file.
+- **Wallpapers.** A color, one image, your own folder, or pictures by topic from Wallhaven (no key) and Unsplash (your own free key). Random or in order.
+- **Import and export.** Plitki backup (JSON) and browser bookmarks (HTML).
+- English and Russian interface, dark and light themes.
+
+## Install from source
+
+1. Download `plitki-<version>.zip` from [Releases](https://github.com/stiamon77/plitki-new-tab/releases), or build it yourself, and unpack it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `plitki` folder.
+
+Chrome 122 or newer.
+
+## Build
+
+Plain JavaScript with no dependencies and no bundler. Node.js 18+ and `zip` are needed only for packaging:
+
+```
+node tools/build.mjs
+```
+
+| Output | Difference |
+|---|---|
+| `dist/plitki` | Full build. Can take a screenshot by itself (asks once for access to all sites and holds it only while taking the picture) and can use Google's site icons. |
+| `dist/store` | Chrome Web Store build. Neither of those permissions: screenshots are taken with the toolbar button, and logo lookups start only after you agree. |
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `activeTab`, `scripting` | When you click the toolbar button: find the logo on the open page and take its screenshot. Only that page, only then. |
+| `unlimitedStorage` | Tile images and wallpapers are kept in the browser. |
+| Access to sites (optional) | Asked for one site at a time, when you press a button that needs it. |
+
+See [PRIVACY.md](PRIVACY.md) for every address Plitki can contact.
+
+## License
+
+[GPL-3.0](LICENSE). Copyright © 2027 stiamon77.
+
+Logo name lists come from [gilbarbara/logos](https://github.com/gilbarbara/logos) and [simple-icons](https://github.com/simple-icons/simple-icons), both CC0. Logos themselves belong to their owners and are not part of this repository.

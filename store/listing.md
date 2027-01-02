@@ -9,7 +9,7 @@
 Plitki turns your new tab into tiles of the sites you use. No ads, no accounts, no tracking.
 
 • Tiles in groups, plus a row of small quick-access tiles
-• Info tiles in the same row: weather for any city, exchange rates
+• Info tiles in the same row: weather for any city, exchange rates, stocks
 • Logos found in open catalogs or on the site itself, page screenshots, or your own pictures
 • Sync through your own folder: Google Drive, Nextcloud, Dropbox or any other
 • Wallpapers: a color, your picture, your folder, or photos by topic from Wallhaven and Unsplash
@@ -25,7 +25,7 @@ Open source, GPL-3.0: https://github.com/stiamon77/plitki-new-tab
 Plitki превращает новую вкладку в плитки твоих сайтов. Без рекламы, аккаунтов и слежки.
 
 • Плитки по группам и ряд маленьких плиток быстрого доступа
-• Информационные плитки в том же ряду: погода в любом городе и курсы валют
+• Информационные плитки в том же ряду: погода в любом городе, курсы валют и акции
 • Логотипы из открытых каталогов или с самого сайта, снимки страниц, свои картинки
 • Синхронизация через свою папку: Google Диск, Nextcloud, Dropbox или любую другую
 • Фоны: цвет, своя картинка, своя папка или фото по темам из Wallhaven и Unsplash
@@ -44,7 +44,7 @@ Plitki превращает новую вкладку в плитки твоих
 ## Privacy practices
 
 **Single purpose**
-Replaces the new tab page with tiles of the user's own sites, arranged in groups over a wallpaper, with optional weather and exchange-rate tiles in the top row.
+Replaces the new tab page with tiles of the user's own sites, arranged in groups over a wallpaper, with optional weather, exchange-rate and stock tiles in the top row.
 
 **activeTab**
 When the user chooses to add the open page as a tile from the toolbar icon (its right-click menu, or a click if set so in settings), the extension reads that page's icon and logo links and takes one screenshot for the tile image. Nothing happens without that action.
@@ -59,11 +59,11 @@ Adds two items to the right-click menu of the extension's own toolbar icon: open
 Tile images and a small stock of 2560×1440 wallpapers are stored locally in IndexedDB and can exceed the default quota.
 
 **Host permissions (optional, `*://*/*`)**
-Nothing is granted at install. Access is requested at runtime only for specific sites after the user presses a button: “From the site” reads that site's logo and the access is removed right away; importing tiles from another speed dial downloads their previews from the sites that host them, and the access is removed when the import ends; “Allow wallhaven.cc” loads wallpapers the user turned on. The pattern is broad only because the user may add any site as a tile.
+Nothing is granted at install. Access is requested at runtime only for specific sites after the user presses a button: “From the site” reads that site's logo and the access is removed right away; importing tiles from another speed dial downloads their previews from the sites that host them, and the access is removed when the import ends; saving a Sparcero key for European stock prices asks for sparcero.com; “Allow wallhaven.cc” loads wallpapers the user turned on. The pattern is broad only because the user may add any site as a tile.
 
 **Remote code:** No. All code is in the package.
 
-**Data usage:** tick *Web history* (names of sites being added are sent to logo catalogs after consent), *Location* (only the city the user types for a weather tile; it is never detected) and *Website content* (logos and page screenshots saved as tile images). Leave the rest empty. Tick all three certifications.
+**Data usage:** tick *Web history* (names of sites being added are sent to logo catalogs after consent), *Authentication information* (API keys the user enters for Unsplash, Finnhub or Sparcero, stored only in the browser and sent only to that service), *Location* (only the city the user types for a weather tile; it is never detected) and *Website content* (logos and page screenshots saved as tile images). Leave the rest empty. Tick all three certifications.
 
 **Privacy policy:** https://github.com/stiamon77/plitki-new-tab/blob/main/PRIVACY.md
 

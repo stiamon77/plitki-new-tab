@@ -20,7 +20,7 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 - **Tiles and groups.** Drag to reorder, right-click to edit, an extra row of small quick-access tiles.
 - **Tile images.** Looks for a logo in open catalogs or on the site itself, takes a screenshot of the page, or uses your own file, address or Ctrl+V.
 - **Sync through your own folder.** Point Plitki at a folder inside Google Drive, Nextcloud, Dropbox or any other synced folder. Tiles, images and settings travel with it. Each computer writes only its own file.
-- **Info tiles.** Weather for any city in the top row: now and five days ahead, wind, pressure, sunrise and sunset, moon phase, geomagnetic storms (NOAA), from [Open-Meteo](https://open-meteo.com/). Exchange rates: Bank of Russia against the ruble, [currency-api](https://github.com/fawazahmed0/exchange-api) for everything else. No keys, several tiles of each kind.
+- **Info tiles.** Weather for any city in the top row: now and five days ahead, wind, pressure, sunrise and sunset, moon phase, geomagnetic storms (NOAA), from [Open-Meteo](https://open-meteo.com/). Exchange rates: Bank of Russia against the ruble, [currency-api](https://github.com/fawazahmed0/exchange-api) for everything else. No keys for these. Stocks: US ([Finnhub](https://finnhub.io/)), Europe and London ([Sparcero](https://sparcero.com/)) with your own free key, and the Moscow Exchange without one. Several tiles of each kind.
 - **Wallpapers.** A color, one image, your own folder, or pictures by topic from Wallhaven (no key) and Unsplash (your own free key). Random or in order.
 - **Import and export.** Plitki backup (JSON), browser bookmarks (HTML) and Speed Dial [FVD] with previews: [how to move](docs/fvd.md).
 - English and Russian interface, dark and light themes.
@@ -68,3 +68,5 @@ See [PRIVACY.md](PRIVACY.md) for every address Plitki can contact.
 Logo name lists come from [gilbarbara/logos](https://github.com/gilbarbara/logos) and [simple-icons](https://github.com/simple-icons/simple-icons), both CC0. Logos themselves belong to their owners and are not part of this repository.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0. Its free service is for non-commercial use.
+
+European prices: Data by Sparcero. Chrome opens the Moscow Exchange server only if the [Russian Trusted Root CA](https://www.gosuslugi.ru/crt) is installed on the computer.

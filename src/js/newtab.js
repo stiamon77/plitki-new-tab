@@ -2,7 +2,8 @@ import { T } from './i18n.js';
 import * as st from './state.js';
 import * as sync from './sync.js';
 import { applyBg, nextBg, currentBg, usesWeb, usesFolder, refillWeb, onBg, onCredit, folderCount, webState } from './bg.js';
-import { TOPICS, topics, sources, WH, getKey, setKey, unsplashHome } from './web.js';
+import { TOPICS, topics, sources, WH, getKey, unsplashHome } from './web.js';
+import * as keys from './keys.js';
 import { mountEditor } from './editor.js';
 import { findLogos, hostOf, AUTO } from './logos.js';
 import { shrink, pickBacking } from './image.js';
@@ -268,19 +269,15 @@ addEventListener('resize', () => { panel.style.left = panel.style.top = panel.st
 let lack = [], hasKey = false;
 const recheck = async () => { ({ lack } = await sources()); hasKey = !!await getKey(); drawSettings(); };
 const askWeb = guard(async () => { if (await chrome.permissions.request(WH)) refillWeb(true); await recheck(); });
-const saveKey = guard(async v => {
-  v = v.trim(); if (v && !/^[\w-]{20,120}$/.test(v)) return toast(T('Это не похоже на Access Key'));
-  await setKey(v); await recheck(); if (v) { toast(T('Ключ сохранён в этом браузере')); refillWeb(true); }
-});
+const keyed = async say => { await recheck(); toast(say); refillWeb(true); };
 function webSettings() {
   const on = topics(), known = TOPICS.map(t => t[1]);
   const save = list => st.setCfg('webTopics', [...new Set(list)].join(','));
   const src = st.cfg('webSource'), text = { need: src === 'unsplash' ? T('Нужен ключ Unsplash.') : src === 'both' ? T('Нужно разрешение для Wallhaven или ключ Unsplash.') : T('Нужно разрешение на сайт wallhaven.cc.'), busy: T('Подбираю картинки…'), empty: T('По этим темам подходящих картинок не нашлось. Добавь тему или сними «Только тёмные».') };
   const err = webState.startsWith('error:'), say = err ? T('Не получилось: ') + webState.slice(6) : text[webState];
-  const inp = h('input', { type: 'password', autocomplete: 'off', spellcheck: false, placeholder: 'Access Key', ariaLabel: 'Access Key Unsplash', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveKey(inp.value); } } });
   return [pick('webSource', T('Откуда'), [['wallhaven', 'Wallhaven'], ['unsplash', 'Unsplash'], ['both', T('Wallhaven и Unsplash')]], { on: recheck }),
-    src === 'wallhaven' ? null : [line(T('Ключ Unsplash'), hasKey ? h('span', { className: 'val' }, T('сохранён'), btn(T('Убрать'), () => saveKey(''))) : h('a', { className: 'btn', href: 'https://unsplash.com/oauth/applications', target: '_blank', rel: 'noopener' }, T('Получить')), T('Хранится только в этом браузере, в папку не попадает.')),
-      hasKey ? null : h('div', { className: 'row keyrow' }, inp, btn(T('Сохранить'), () => saveKey(inp.value)))],
+    src === 'wallhaven' ? null : [line(T('Ключ Unsplash'), hasKey ? h('span', { className: 'val' }, T('сохранён'), btn(T('Убрать'), async () => { await keys.drop('unsplash'); await recheck(); })) : btn(T('Получить ключ'), () => keys.how('unsplash', keyed)), T('Хранится только в этом браузере, в папку не попадает.')),
+      hasKey ? null : keys.field('unsplash', keyed)],
     say ? h('div', { className: 'state ' + (err ? 'error' : webState) }, say) : null,
     lack.includes('wallhaven') ? h('div', { className: 'row' }, btn(T('Разрешить wallhaven.cc'), askWeb, 'main')) : null,
     check('webDark', T('Только тёмные')),

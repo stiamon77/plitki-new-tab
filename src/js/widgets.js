@@ -6,6 +6,8 @@ import * as feed from './feed.js';
 import * as wx from './weather.js';
 import * as fx from './rates.js';
 import * as sky from './sky.js';
+import * as sx from './stocks.js';
+import * as keys from './keys.js';
 
 const time = at => new Date(at).toLocaleTimeString(RU ? 'ru' : undefined, { hour: '2-digit', minute: '2-digit' });
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
@@ -24,6 +26,8 @@ function facts(w, d) {
     row(T('Луна'), [sky.moonIcon(m, w.lat < 0), m.name], T`освещена на ${Math.round(m.lit * 100)}%`),
     f ? row(T('Магнитное поле'), sky.calm(f.kp), `Kp ${Math.round(f.kp)}${ahead ? ', ' + ahead : ''}`, sky.storm(f.kp) ? 'bad' : '') : null);
 }
+const pairs = (w, d) => w.items.flatMap(x => { const q = d.list.find(q => q.id === sx.idOf(x)); return q ? [[x, q]] : []; });
+const freshOf = w => w.kind === 'stock' ? sx.MARKETS[w.market].fresh : of(w).fresh;
 const KIND = {
   weather: {
     add: T('Погода'), fresh: 30 * 6e4, stale: 3 * 36e5, ...wx, name: w => T('Погода: ') + w.name, cap: w => w.name,
@@ -45,6 +49,14 @@ const KIND = {
     card: (w, d) => h('div', { className: 'fxlist' }, d.list.map(x => { const m = fx.move(x); return h('div', { title: x.by === 'cbr' ? T('Банк России') : 'currency-api' }, h('b', {}, x.code), h('span', {}, fx.nameOf(x.code)), h('b', {}, fx.num(x.v)), h('small', { className: m && !m.flat ? (m.up ? 'up' : 'down') : '' }, m ? (m.flat ? '0%' : m.text) : '')); })),
     source(w, d) { const by = [...new Set((d?.list ?? []).map(x => x.by))]; return by.flatMap((b, i) => [i ? '; ' : '', b === 'cbr' ? [T('Банк России'), ' (', link('https://www.cbr-xml-daily.ru/', 'cbr-xml-daily.ru'), ')'] : link('https://github.com/fawazahmed0/exchange-api', 'currency-api'), T` на ${fx.day(d.list.find(x => x.by === b).date)}`]); }, mount: mountRates,
   },
+  stock: {
+    add: T('Акции'), fresh: 5 * 6e4, stale: 4 * 36e5, keyOf: sx.keyOf, load: sx.load, name: w => T`Акции, ${sx.MARKETS[w.market].name}: ${w.items.slice(0, 2).map(x => x.s).join(', ') + (w.items.length > 2 ? ' +' + (w.items.length - 2) : '')}`, cap: w => w.items.slice(0, 2).map(x => x.s).join(', '),
+    label: (w, d) => pairs(w, d).map(([x, q]) => `${x.s} ${sx.price(q.v, q.c)}`).join(', ') + (w.market === 'eu' ? '. Data by Sparcero' : ''),
+    face: (w, d) => [h('span', { className: 'fx st' }, pairs(w, d).slice(0, 2).map(([x, q]) => { const m = fx.move(q); return h('u', {}, h('i', {}, x.s), h('b', {}, sx.price(q.v, q.c)), m && !m.flat ? h('small', { className: m.up ? 'up' : 'down' }, m.text) : h('small')); }))],
+    title: w => [T`Акции, ${sx.MARKETS[w.market].name}`, sx.MARKETS[w.market].sub],
+    card: (w, d) => h('div', { className: 'fxlist st' }, w.items.map(x => { const q = d.list.find(q => q.id === sx.idOf(x)), m = q && fx.move(q), where = x.m ? `${x.n}, ${sx.venue(x.m)}` : x.n; return h('div', { title: where }, h('b', {}, x.s), h('span', {}, where), h('b', {}, q ? sx.price(q.v, q.c) : '—'), h('small', { className: m && !m.flat ? (m.up ? 'up' : 'down') : '' }, m ? (m.flat ? '0%' : m.text) : '')); })),
+    source: w => w.market === 'us' ? link('https://finnhub.io/', 'Finnhub') : w.market === 'eu' ? link('https://sparcero.com/', 'Data by Sparcero') : link('https://www.moex.com/', T('Московская биржа')), mount: mountStocks,
+  },
 };
 export const kinds = Object.entries(KIND).map(([k, x]) => [k, x.add]);
 const of = w => KIND[w.kind];
@@ -58,7 +70,7 @@ async function magnet(now) { // одно на все города; без нег
 export async function update(only, now = false) {
   magnet(false);
   await Promise.all(st.widgets().filter(w => !w.off && (!only || w.id === only)).map(async w => {
-    try { const k = of(w), was = data.get(w.id)?.at, d = await feed.fetched(k.keyOf(w), k.fresh, now, () => k.load(w)); if (d) { errors.delete(w.id); data.set(w.id, d); if (d.at !== was) changed(w.id); } }
+    try { const k = of(w), was = data.get(w.id)?.at, d = await feed.fetched(k.keyOf(w), freshOf(w), now, () => k.load(w)); if (d) { errors.delete(w.id); data.set(w.id, d); if (d.at !== was) changed(w.id); } }
     catch (e) { errors.set(w.id, e.name === 'TimeoutError' || e instanceof TypeError ? T('сервер не отвечает') : e.message); changed(w.id); if (now) throw new Error(errors.get(w.id)); }
   }));
 }
@@ -72,7 +84,7 @@ export function card(w, edit) {
   const d = data.get(w.id), k = of(w), [a, b] = k.title(w);
   return [h('div', { className: 'wxhead' }, h('div', {}, h('b', {}, a), b ? h('small', {}, b) : null), h('button', { type: 'button', className: 'btn', onclick: edit }, T('Изменить'))),
     d ? k.card(w, d) : null,
-    errors.get(w.id) ? h('p', { className: 'note err' }, T('Не обновилось: ') + errors.get(w.id)) : null,
+    errors.get(w.id) ? h('p', { className: 'note err' }, T('Не обновилось: ') + errors.get(w.id)) : null, errors.get(w.id) && w.market === 'ru' ? moexHelp() : null,
     d ? h('p', { className: 'note' }, T`Обновлено в ${time(d.at)}. `, T('Данные: '), k.source(w, d)) : null];
 }
 export const mount = (root, kind, opt) => KIND[opt.id ? st.S.widgets[opt.id].kind : kind].mount(root, opt);
@@ -119,4 +131,51 @@ function mountWeather(root, { id, done }) {
     h('p', { className: 'note' }, T('Название города и его координаты уходят на Open-Meteo.com. Данные о магнитном поле общие для всей планеты, их даёт NOAA. Твоё местоположение Plitki не определяет.')),
     h('div', { className: 'row end' }, h('button', { type: 'button', className: 'btn', onclick: () => done(null) }, T('Отмена')), save)));
   if (pick) show([pick]); city.focus(); city.select();
+}
+
+// Сервер Мосбиржи работает на сертификате Минцифры, а Chrome ему сам не доверяет
+const moexHelp = () => h('p', { className: 'note' }, T('Chrome не доверяет сертификату Мосбиржи, пока в системе не установлен корневой сертификат Минцифры. '), link('https://www.gosuslugi.ru/crt', T('Как его установить')), '. ', link('https://iss.moex.com/iss/index.json', T('Проверить доступ')), '.');
+// Окно: биржа, ключ, если он нужен, поиск бумаг
+function mountStocks(root, { id, done }) {
+  const old = id ? st.S.widgets[id] : null, mine = { us: [], eu: [], ru: [] }; let market = old?.market ?? 'us', found = [], turn = 0, ready = false; if (old) mine[market] = [...old.items];
+  const q = h('input', { type: 'text', ariaLabel: T('Название или тикер'), maxLength: 80, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); search(); } } });
+  const only = h('select', { ariaLabel: T('Площадка'), onchange: () => { if (q.value.trim()) search(); } }, h('option', { value: '' }, T('Все')), sx.VENUES.map(v => h('option', { value: v[0] }, v[1])));
+  const list = h('div', { className: 'cities' }), chips = h('div', { className: 'row chips' }), chosen = h('div', { className: 'f' }, h('span', {}, T('Выбрано')), chips), note = h('p', { className: 'note', role: 'status' }), body = h('div', { className: 'form in' }), help = h('div');
+  const save = h('button', { className: 'btn main' }, old ? T('Сохранить') : T('Добавить')), seg = h('div', { className: 'seg', role: 'group', ariaLabel: T('Биржа') });
+  const say = (s, bad) => { note.textContent = s; note.classList.toggle('err', !!bad); };
+  const hint = () => mine[market].length > 2 ? T`На плитке видны первые две: ${mine[market].slice(0, 2).map(x => x.s).join(', ')}. Остальные по щелчку.` : '';
+  function toggle(x) {
+    const has = mine[market].some(y => sx.idOf(y) === sx.idOf(x));
+    if (!has && mine[market].length >= sx.MAX) { say(T`Не больше ${sx.MAX} в одной плитке. Для остальных добавь ещё одну.`, true); return draw(true); }
+    mine[market] = has ? mine[market].filter(y => sx.idOf(y) !== sx.idOf(x)) : sx.cleanItems(market, [...mine[market], x]); draw();
+  }
+  function draw(keep) {
+    const on = mine[market];
+    list.replaceChildren(...found.map(x => h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: on.some(y => sx.idOf(y) === sx.idOf(x)), onchange: () => toggle(x) }), h('span', {}, `${x.s} · ${x.n}`, h('small', {}, x.sub)))));
+    chips.replaceChildren(...on.map(x => { const b = h('button', { type: 'button', className: 'chip', title: x.m ? `${x.n}, ${sx.venue(x.m)}` : x.n, ariaLabel: T`Убрать ${x.s}`, onclick: () => toggle(x) }, x.s, ' ✕'); b.setAttribute('aria-pressed', true); return b; }));
+    chosen.hidden = !on.length; save.disabled = !on.length || !ready; if (!keep) say(hint());
+  }
+  async function search() {
+    const text = q.value.trim(), my = ++turn, m = market; if (!text) return say(T('Впиши название или тикер'), true);
+    say(T('Ищу…')); help.replaceChildren();
+    try { const all = await sx.find(m, text, m === 'eu' ? only.value : ''); if (my !== turn) return; found = all; draw(true); say(all.length ? hint() : T('Такой бумаги не нашлось. Попробуй тикер или первое слово названия.'), !all.length); }
+    catch (e) { if (my !== turn) return; say(T('Не получилось: ') + (e instanceof TypeError || e.name === 'TimeoutError' ? T('сервер не отвечает') : e.message), true); if (m === 'ru') help.replaceChildren(moexHelp()); }
+  }
+  async function show() {
+    const my = ++turn, k = sx.MARKETS[market].key, s = k && keys.SITES[k], has = !k || await keys.get(k), open = !k || await keys.allowed(k); if (my !== turn) return;
+    found = []; help.replaceChildren(); ready = !!(has && open); const saved = async text => { await show(); say(text); st.widgets().forEach(w => { if (w.kind === 'stock' && w.market === market && !w.off) update(w.id, true).catch(() => {}); }); };
+    q.placeholder = { us: T('Например, Apple или AAPL'), eu: T('Например, SAP или ASML'), ru: T('Например, Сбербанк или SBER') }[market];
+    seg.replaceChildren(...Object.entries(sx.MARKETS).map(([v, x]) => { const b = h('button', { type: 'button', onclick: () => { market = v; q.value = ''; show().then(() => seg.querySelector('[aria-pressed=true]').focus()); } }, x.name); b.setAttribute('aria-pressed', v === market); return b; }));
+    body.replaceChildren(...[
+      !has ? [h('div', { className: 'line' }, h('span', { className: 'lab' }, T`Ключ ${s.name}`), h('button', { type: 'button', className: 'btn', onclick: () => keys.how(k, saved) }, T('Получить ключ'))), h('div', {}, keys.field(k, saved)), h('p', { className: 'note' }, T('Вставляется один раз, на все плитки этой биржи.'))]
+        : !open ? [h('p', { className: 'note' }, T`Котировки приходят с ${s.site}. Нужно разрешение браузера.`), h('div', { className: 'row' }, h('button', { type: 'button', className: 'btn main', onclick: async () => { if (await keys.allow(k)) saved(''); } }, T`Разрешить ${s.site}`))]
+        : [market === 'eu' ? h('div', { className: 'line' }, T('Площадка'), only) : null, h('div', { className: 'row', style: 'flex-wrap:nowrap' }, q, h('button', { type: 'button', className: 'btn', onclick: search }, T('Найти'))), list],
+      chosen, note, help,
+      ready ? h('p', { className: 'note' }, { us: T('Котировки Finnhub, для личного использования. Туда уходят выбранные тикеры и твой ключ.'), eu: T('Data by Sparcero. Отставание 15 минут. Туда уходят выбранные бумаги и твой ключ.'), ru: T('Котировки Московской биржи, отставание 15 минут. Ключ не нужен.') }[market]) : null,
+      k && has ? h('div', { className: 'line' }, h('span', { className: 'lab' }, T`Ключ ${s.name}`), h('span', { className: 'val' }, T('сохранён'), h('button', { type: 'button', className: 'btn', onclick: async () => { await keys.drop(k); show(); } }, T('Убрать')))) : null,
+    ].flat().filter(Boolean)); draw();
+  }
+  root.replaceChildren(h('form', { className: 'form', onsubmit: async e => { e.preventDefault(); if (mine[market].length && ready) done(await keep(id, { kind: 'stock', market, items: mine[market] })); } }, h('h2', {}, T('Акции')),
+    h('div', { className: 'line first' }, T('Биржа'), seg), body, h('div', { className: 'row end' }, h('button', { type: 'button', className: 'btn', onclick: () => done(null) }, T('Отмена')), save)));
+  show().then(() => { if (ready) q.focus(); });
 }

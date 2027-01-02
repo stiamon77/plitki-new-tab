@@ -1,6 +1,7 @@
 // Состояние: группы, плитки, настройки. У каждой записи есть время правки u — по нему объединяются устройства.
 import { T } from './i18n.js';
 import * as db from './db.js';
+import { cleanItems } from './stocks.js';
 
 export const DEFAULTS = {
   open: 'new', button: 'tiles', place: 'end', size: 190, titles: true, caption: 'name', quick: true, quickSize: 72, quickTitles: false, quickAlign: 'left', fontSize: 13, theme: 'dark',
@@ -49,6 +50,7 @@ export function clean(raw) {
     if (w.del) return { del: 1 };
     const row = { qo: +w.qo || 0, off: w.off ? 1 : 0 }, code = c => /^[A-Z]{3,5}$/.test(c);
     if (w.kind === 'rate') { const codes = [...new Set(Array.isArray(w.codes) ? w.codes.filter(code) : [])].slice(0, 6); return codes.length && code(w.base) ? { kind: 'rate', codes, base: w.base, ...row } : null; }
+    if (w.kind === 'stock') { const market = ['us', 'eu', 'ru'].includes(w.market) ? w.market : '', items = market ? cleanItems(market, w.items) : []; return items.length ? { kind: 'stock', market, items, ...row } : null; }
     const lat = +w.lat, lon = +w.lon; if (w.kind !== 'weather' || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
     return { kind: 'weather', name: String(w.name ?? '').slice(0, 80), place: String(w.place ?? '').slice(0, 160), lat, lon, unit: w.unit === 'f' ? 'f' : 'c', mag: w.mag === 0 ? 0 : 1, ...row };
   });

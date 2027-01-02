@@ -1,13 +1,13 @@
 # Privacy policy — Plitki
 
-Last updated: January 1, 2027
+Last updated: January 2, 2027
 
 Plitki has no server, no accounts, no analytics and no ads. The developer receives no data from the extension.
 
 ## What is stored, and where
 
-- **In your browser:** tiles (addresses, names, groups), tile images including page screenshots you make, settings, a small stock of wallpapers, and your Unsplash key if you enter one.
-- **In a folder you choose, if you turn on sync:** tiles, groups, settings and images. The Unsplash key is not written there. If your cloud app uploads that folder, its provider's privacy policy applies.
+- **In your browser:** tiles (addresses, names, groups), tile images including page screenshots you make, settings, a small stock of wallpapers, and your Unsplash, Finnhub and Sparcero keys if you enter them.
+- **In a folder you choose, if you turn on sync:** tiles, groups, settings and images. Keys are not written there. If your cloud app uploads that folder, its provider's privacy policy applies.
 
 A screenshot shows what was on the page when it was taken, including content visible only to you. You can delete or replace it at any time.
 
@@ -24,6 +24,9 @@ Requests go straight from your browser to the services below. They see your IP a
 | You add a weather tile | geocoding-api.open-meteo.com, api.open-meteo.com | The city name you type, then its coordinates, about every 30 minutes while a new tab is open. Plitki never detects your location |
 | The same weather tile, unless you switch “Geomagnetic storms” off in it | services.swpc.noaa.gov | A request for the planet-wide Kp index, about once an hour. Nothing about you or your city |
 | You add an exchange-rates tile | www.cbr-xml-daily.ru (rates against the ruble), cdn.jsdelivr.net (everything else) | A request for the daily rates file, about every 2 hours while a new tab is open. For jsDelivr the file name holds the base currency |
+| You add a US stocks tile | finnhub.io | What you type in the search, the tickers you picked and your own Finnhub key, about every 5 minutes while a new tab is open |
+| You add a European stocks tile, after you allow access | mifid.sparcero.com, mapper.sparcero.com | What you type in the search, the stocks you picked and your own Sparcero key, about every 15 minutes while a new tab is open |
+| You add a Russian stocks tile | iss.moex.com | What you type in the search and the tickers you picked, about every 5 minutes while a new tab is open |
 | You turn on web wallpapers from Wallhaven | `wallhaven.cc` | The topics you picked |
 | You turn on web wallpapers from Unsplash | `unsplash.com` | The topics you picked, your own Unsplash key, and a notice that a photo was used (required by Unsplash) |
 | You click “Search for image” | Google Search opens in a new tab | The tile name and the word “logo” |
@@ -48,7 +51,7 @@ Questions: https://github.com/stiamon77/plitki-new-tab/issues
 
 У Plitki нет сервера, аккаунтов, аналитики и рекламы. Разработчик не получает от расширения никаких данных.
 
-**Где лежат данные.** В браузере: плитки, картинки, в том числе снимки страниц, настройки, запас фонов и ключ Unsplash, если ты его ввёл. В выбранной тобой папке, если включена синхронизация: плитки, группы, настройки и картинки, но не ключ. На снимок попадает всё, что было видно на странице.
+**Где лежат данные.** В браузере: плитки, картинки, в том числе снимки страниц, настройки, запас фонов и ключи Unsplash, Finnhub и Sparcero, если ты их ввёл. В выбранной тобой папке, если включена синхронизация: плитки, группы, настройки и картинки, но не ключи. На снимок попадает всё, что было видно на странице.
 
 **Что уходит в сеть.** Запросы идут из браузера напрямую, сервисы видят IP-адрес:
 
@@ -58,6 +61,7 @@ Questions: https://github.com/stiamon77/plitki-new-tab/issues
 - плитка погоды: на Open-Meteo.com уходят название города, которое ты впишешь, и его координаты, примерно раз в полчаса, пока открыта новая вкладка. Твоё местоположение Plitki не определяет;
 - та же плитка, если в ней не выключены «Магнитные бури»: запрос общего для планеты индекса Kp к services.swpc.noaa.gov, примерно раз в час, без города;
 - плитка курсов: запрос дневного файла с курсами к www.cbr-xml-daily.ru (к рублю) или cdn.jsdelivr.net (остальные; в адресе видна основная валюта), примерно раз в 2 часа, пока открыта новая вкладка;
+- плитка акций: текст поиска и выбранные бумаги. США — в finnhub.io вместе с твоим ключом, примерно раз в 5 минут; Европа — в sparcero.com вместе с твоим ключом, раз в 15 минут и только после разрешения; Россия — в iss.moex.com без ключа, раз в 5 минут. Всё это, пока открыта новая вкладка;
 - фоны из интернета: выбранные темы — в Wallhaven или Unsplash, для Unsplash ещё твой ключ и отметка об использовании фото;
 - «Искать картинку»: открывается поиск Google с названием плитки.
 

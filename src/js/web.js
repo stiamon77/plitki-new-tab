@@ -1,6 +1,6 @@
 // Подбор фонов: Wallhaven (без ключа, 45 запросов в минуту) и Unsplash (свой бесплатный ключ, 50 в час).
 import { T } from './i18n.js';
-import * as db from './db.js';
+import * as keys from './keys.js';
 import { cfg } from './state.js';
 import { measure } from './image.js';
 
@@ -41,8 +41,7 @@ async function wallhaven(q, need, skip, dark) {
 }
 // ---------- Unsplash: по его правилам картинка показывается прямо с сайта, с подписью автора ----------
 const UTM = '?utm_source=plitki&utm_medium=referral';
-export const getKey = () => db.get('kv', 'unsplashKey'); // ключ хранится только в этом браузере: ни в папку, ни в копию не попадает
-export const setKey = k => k ? db.put('kv', 'unsplashKey', k) : db.del('kv', 'unsplashKey');
+export const getKey = () => keys.get('unsplash');
 async function unsplash(q, need, skip, dark, key) {
   const p = new URLSearchParams({ query: q, orientation: 'landscape', content_filter: 'high', count: '20' });
   const r = await fetch('https://api.unsplash.com/photos/random?' + p, { headers: { Authorization: 'Client-ID ' + key, 'Accept-Version': 'v1' }, credentials: 'omit', signal: AbortSignal.timeout(30000) });

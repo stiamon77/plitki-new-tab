@@ -28,8 +28,8 @@ export const EN = {
   'Картинка слишком мелкая или это не картинка': 'The image is too small, or it is not an image', 'Сайт не отдаёт картинку. Скопируй её и нажми Ctrl+V': 'The site doesn’t share this image. Copy it and press Ctrl+V',
   // вкладка
   'Новая вкладка': 'New Tab', 'Новая группа': 'New group', 'Действия': 'Actions', 'Действия: ': 'Actions: ', 'Открыть в новой вкладке': 'Open in new tab', 'Изменить': 'Edit',
-  'Убрать из быстрого доступа': 'Remove from quick access', 'В быстрый доступ': 'Add to quick access', 'Удалить': 'Delete', 'Плитка «{0}» удалена': 'Tile “{0}” deleted',
-  'Переименовать': 'Rename', 'Удалить группу': 'Delete group', 'Вернуть': 'Undo', 'Готово': 'Done', 'Название группы': 'Group name', 'Группа «{0}» удалена, плиток: {1}': 'Group “{0}” deleted, tiles: {1}',
+  'Убрать из быстрого доступа': 'Remove from quick access', 'В быстрый доступ': 'Add to quick access', 'Удалить': 'Delete',
+  'Переименовать': 'Rename', 'Удалить группу': 'Delete group', 'Готово': 'Done', 'Название группы': 'Group name',
   'Не получилось: ': 'Something went wrong: ', 'Настройки': 'Settings', 'Закрыть настройки': 'Close settings', 'Главная': 'Home', 'Группы': 'Groups',
   'Сохранить этот фон в мою папку': 'Save this wallpaper to my folder', 'Следующий фон': 'Next wallpaper',
   // синхронизация
@@ -144,8 +144,9 @@ export const EN = {
   'Градусы': 'Degrees',
   'Погода': 'Weather',
   'Найти': 'Find',
-  'Удалено: {0}': 'Deleted: {0}',
   'Удалить: {0}': 'Delete: {0}',
+  'Удалить плитку': 'Delete tile',
+  'Вернуть «{0}»': 'Undo “{0}”',
   'Добавить:': 'Add:',
   'Стоят в верхнем ряду, двигаются перетаскиванием. Каждого вида может быть несколько.': 'They sit in the top row; drag to move. You can have several of each kind.',
   'Биткоин': 'Bitcoin',

@@ -1,3 +1,4 @@
+import * as db from './db.js';
 import { T } from './i18n.js';
 import * as st from './state.js';
 import * as sync from './sync.js';
@@ -62,7 +63,7 @@ function openCard(id) {
   card.replaceChildren(h('div', {}, wd.card(w, () => { card.hidden = true; editWidget(id); }))); card.ariaLabel = wd.label(w); card.hidden = false; carded = id;
   const r = at.getBoundingClientRect(); card.style.left = Math.max(8, Math.min(r.left, innerWidth - card.offsetWidth - 8)) + 'px'; card.style.top = r.bottom + 8 + 'px';
 }
-const dropWidget = w => drop('widgets', [w.id], T`Удалено: ${wd.name(w)}`);
+const dropWidget = w => drop('widgets', [w.id], wd.name(w));
 function editWidget(id, kind) {
   const d = $('ask'); wd.mount(d, kind, { id, done: async x => { d.close(); if (x) { await wd.update(x); wd.tidyUp(); } } }); d.showModal();
 }
@@ -83,12 +84,14 @@ function faceOf(t, src) {
   else face.append(letterFace(t.name || hostOf(t.url), face));
   return face;
 }
+const CROSS = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11"/></svg>', 'image/svg+xml').documentElement, cross = () => document.importNode(CROSS, true);
 function tile(t, src) {
   const face = faceOf(t, src);
   const a = h('a', { href: t.url, title: t.name + '\n' + t.url, draggable: true, rel: 'noopener', onclick: e => go(e, t.url) }, face, st.cfg('titles') ? h('span', { className: 'name' }, st.cfg('caption') === 'url' ? shortUrl(t.url) : t.name) : null);
   if (st.cfg('open') === 'new') a.target = '_blank';
   if (!st.cfg('titles')) a.ariaLabel = t.name;
-  const d = h('div', { className: 'tile', oncontextmenu: e => { if (e.shiftKey) return; e.preventDefault(); tileMenu(t, e); } }, a, h('button', { className: 'more', title: T('Действия'), ariaLabel: T('Действия: ') + t.name, onclick: e => tileMenu(t, e) }, '⋯'));
+  const d = h('div', { className: 'tile', oncontextmenu: e => { if (e.shiftKey) return; e.preventDefault(); tileMenu(t, e); } }, a, h('button', { className: 'more', title: T('Действия'), ariaLabel: T('Действия: ') + t.name, onclick: e => tileMenu(t, e) }, '⋯'),
+    h('button', { className: 'del', title: T('Удалить плитку'), ariaLabel: T`Удалить: ${t.name}`, onclick: () => dropTile(t) }, cross()));
   d.dataset.id = t.id; return d;
 }
 function go(e, url, how = st.cfg('open')) {
@@ -106,7 +109,7 @@ function openMenu(items, e) {
   menu.style.left = Math.min(x, innerWidth - menu.offsetWidth - 8) + 'px'; menu.style.top = Math.min(y, innerHeight - menu.offsetHeight - 8) + 'px';
   menu.firstChild.focus();
 }
-addEventListener('pointerdown', e => { if (!card.contains(e.target) && !e.target.closest('.w')) card.hidden = true; if (!menu.contains(e.target)) menu.hidden = true; if (!panel.hidden && !panel.contains(e.target) && !e.target.closest('dialog,#gear,#toast')) panel.hidden = true; });
+addEventListener('pointerdown', e => { if (!card.contains(e.target) && !e.target.closest('.w')) card.hidden = true; if (!menu.contains(e.target)) menu.hidden = true; if (!panel.hidden && !panel.contains(e.target) && !e.target.closest('dialog,#gear,#toast,#undo')) panel.hidden = true; });
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!menu.hidden) menu.hidden = true; else if (!card.hidden) card.hidden = true; else if (!document.querySelector('dialog[open]')) panel.hidden = true; }
   if (!menu.hidden && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...menu.children]; l[(l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); }
@@ -115,7 +118,8 @@ const tileMenu = (t, e) => openMenu([
   [T('Открыть в новой вкладке'), () => chrome.tabs.create({ url: t.url })],
   [T('Изменить'), () => edit(t.id)],
   [st.S.tiles[t.id].q ? T('Убрать из быстрого доступа') : T('В быстрый доступ'), () => { st.setQuick(t.id, !st.S.tiles[t.id].q); return st.commit(); }],
-  [T('Удалить'), () => drop('tiles', [t.id], T`Плитка «${t.name}» удалена`), 1]], e);
+  [T('Удалить'), () => dropTile(t), 1]], e);
+const dropTile = t => drop('tiles', [t.id], t.name || hostOf(t.url));
 const groupMenu = (g, e) => openMenu([
   [T('Переименовать'), () => renameGroup(g)],
   ...(st.groups().length > 1 ? [[T('Удалить группу'), () => delGroup(g), 1]] : [])], e);
@@ -123,10 +127,31 @@ function toast(text, label, fn) {
   $('toast').replaceChildren(text, ...(label ? [h('button', { className: 'btn', onclick: () => { $('toast').hidden = true; fn(); } }, label)] : []));
   $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').hidden = true, 8000);
 }
-async function drop(part, ids, text, also = []) {
+// Удаление сразу, без вопросов: ещё 10 минут рядом с настройками есть кнопка «Вернуть», и в других вкладках тоже
+const KEEP = 6e5, trash = async () => (await db.get('kv', 'undo') ?? []).filter(x => Date.now() - x.at < KEEP);
+async function drop(part, ids, name, also = []) {
   const keep = [...ids.map(i => [part, i]), ...also.map(i => ['tiles', i])].map(([p, i]) => [p, i, { ...st.S[p][i] }]);
-  keep.forEach(([p, i]) => st.set(p, i, null)); await st.commit();
-  toast(text, T('Вернуть'), async () => { keep.forEach(([p, i, v]) => { const { u, ...rest } = v; st.set(p, i, rest); }); await st.commit(); });
+  await db.put('kv', 'undo', [...await trash(), { at: Date.now(), name, keep }].slice(-10));
+  keep.forEach(([p, i]) => st.set(p, i, null)); await st.commit(); await drawUndo();
+}
+async function drawUndo() {
+  const list = await trash(), last = list.at(-1), b = $('undo'); clearTimeout(drawUndo.t);
+  if (!last) { b.hidden = true; return (await db.get('kv', 'undo')) && db.del('kv', 'undo'); }
+  b.title = b.ariaLabel = T`Вернуть «${last.name}»`; fitUndo();
+  drawUndo.t = setTimeout(drawUndo, last.at + KEEP - Date.now() + 100);
+}
+// Кнопка не должна сдвигать плитки: не влезла в строку групп — встаёт над настройками, а если там занято, под ними
+function fitUndo() {
+  const b = $('undo'); b.hidden = true; b.className = 'pill'; const tall = nav.offsetHeight; b.hidden = false;
+  if (nav.offsetHeight <= tall) return; b.classList.add('up');
+  if ($('quick').hidden || [...$('quick').children].some(q => q.getBoundingClientRect().right > b.getBoundingClientRect().left - 8)) b.className = 'pill down';
+}
+addEventListener('resize', () => { if (!$('undo').hidden) fitUndo(); });
+async function restore() {
+  const list = await trash(), x = list.pop(); if (!x) return drawUndo();
+  await db.put('kv', 'undo', list); x.keep.forEach(([p, i, { u, ...rest }]) => st.set(p, i, rest));
+  const [p, i, v] = x.keep[0]; if (p === 'groups') cur = i; else if (p === 'tiles' && st.groups().some(g => g.id === v.g)) cur = v.g;
+  await st.commit(); await drawUndo();
 }
 function ask(title, value, ok, text) {
   const d = $('ask'), inp = value === null ? null : h('input', { type: 'text', value, maxLength: 80, required: true });
@@ -137,7 +162,7 @@ function ask(title, value, ok, text) {
 }
 const addGroup = () => ask(T('Новая группа'), '', async name => { const id = st.uid(); st.set('groups', id, { name, o: (st.groups().at(-1)?.o ?? 0) + 1 }); cur = id; await st.commit(); });
 const renameGroup = g => ask(T('Название группы'), g.name, async name => { st.set('groups', g.id, { name }); await st.commit(); });
-const delGroup = g => { const t = st.tiles(g.id); drop('groups', [g.id], T`Группа «${g.name}» удалена, плиток: ${t.length}`, t.map(x => x.id)); };
+const delGroup = g => { const t = st.tiles(g.id); drop('groups', [g.id], g.name, t.map(x => x.id)); };
 function edit(id) {
   const d = $('editor'); d.showModal();
   mountEditor(d, { id, group: cur, done: x => { d.close(); if (x && !st.S.tiles[x].del) { cur = st.S.tiles[x].g; draw(); } } });
@@ -335,7 +360,7 @@ async function fillAll() {
 // ---------- копия ----------
 const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
 async function exportAll() {
-  const db = await import('./db.js'), images = {};
+  const images = {};
   for (const n of st.usedImages()) { const b = await db.get('img', n); if (b) images[n] = await b64(b); }
   const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'plitki', version: 1, ...st.S, images })], { type: 'application/json' }));
   h('a', { href: url, download: `plitki-${new Date().toLocaleDateString('sv')}.json` }).click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -423,8 +448,8 @@ sync.onStatus((s, why) => { const p = $('syncpill'); p.hidden = !(s.code === 'ne
 $('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') await sync.reconnect(); else { tab = 'data'; panel.hidden = false; drawSettings(); sync.sync(); } });
 // Значок на панели: окошко назначено, только если выбрано «Добавить сайт» (см. sw.js)
 const toolbar = () => chrome.action.setPopup({ popup: st.cfg('button') === 'add' ? 'popup.html' : '' });
-st.onChange(why => { toolbar(); draw(); if (why !== 'local') wd.update(); applyBg(); drawSettings(); if (why === 'local') sync.syncSoon(); });
+st.onChange(why => { toolbar(); draw(); if (why !== 'local') wd.update(); applyBg(); drawSettings(); drawUndo(); if (why === 'local') sync.syncSoon(); });
 await st.load(); toolbar(); for (const [id, title] of [['tiles', T('Открыть плитки')], ['add', T('Добавить этот сайт')]]) chrome.contextMenus.update(id, { title }).catch(() => {}); await draw(); await applyBg(true);
-sync.init(); tidy(); wd.update().then(wd.tidyUp); news();
+$('undo').onclick = guard(restore); drawUndo(); sync.init(); tidy(); wd.update().then(wd.tidyUp); news();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync.sync(); wd.update(); news(); } });
 setInterval(() => { if (!document.hidden) { sync.sync(); wd.update(); } }, 60000);

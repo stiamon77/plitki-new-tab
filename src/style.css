@@ -11,10 +11,10 @@ button,input,select{font:inherit;color:inherit}
 
 header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 28px;position:sticky;top:0;z-index:3}
 header::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--panel) 72%,transparent);backdrop-filter:blur(14px)}
-#groups{display:flex;flex-wrap:wrap;gap:2px;padding:3px}
-#groups button{flex:none;border:0;background:none;padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--soft);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#groups button:hover{color:var(--ink);background:var(--panel2)}
-#groups button[aria-current=true]{color:var(--acc-ink);background:var(--acc)}
+#groups{display:flex;flex-wrap:wrap;gap:4px 3px;padding:3px 3px 4px}
+#groups button{flex:none;border:0;background:var(--panel2);padding:6px 9px;border-radius:0 0 7px 7px;box-shadow:0 1px 4px #0006;cursor:pointer;color:var(--ink);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#groups button:hover{background:var(--sel)}[data-theme=light] #groups button:hover{background:var(--line)}
+#groups button[aria-current=true],[data-theme=light] #groups button[aria-current=true]{color:var(--acc-ink);background:var(--acc)}
 #groups button.drop{outline:2px dashed var(--acc);outline-offset:-2px}
 .tools{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .ico{width:36px;height:36px;border:0;border-radius:9px;background:none;cursor:pointer;display:grid;place-items:center}
@@ -26,14 +26,19 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:color-
 .tile{position:relative;min-width:0}
 .tile a,.tile .new{display:block;color:inherit;text-decoration:none;width:100%}
 .face{aspect-ratio:16/10;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:#fff;box-shadow:0 1px 2px #0006,0 6px 18px #0004;transition:transform .12s}
-.tile a:hover .face{transform:translateY(-2px)}
+/* Поднимается вся плитка вместе с кнопками и не опускается, когда мышь переходит на них */
+.tile[data-id]:hover :is(.face,.more,.del){transform:translateY(-2px)}
 .face img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;display:block}
 .face.cover img{object-fit:cover}
 .face .letter{font-size:calc(var(--tile)*.24);font-weight:600;color:#fff}
 .name{display:block;margin-top:8px;text-align:center;font-size:var(--fs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;text-shadow:0 1px 3px #000c}
 [data-back=light] .name,[data-back=light] .empty{color:#17212b;text-shadow:none}
-.more{position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;border-radius:8px;background:#0f1820d9;color:#fff;cursor:pointer;opacity:0;font-size:18px;line-height:1}
-.tile:hover .more,.more:focus-visible{opacity:1}
+.tile{--b:min(30px,calc(var(--tile)*.22))}
+.more,.del{position:absolute;top:0;margin-top:6px;right:6px;width:var(--b);height:var(--b);padding:0;border:0;border-radius:8px;background:#0f1820d9;color:#fff;cursor:pointer;opacity:0;font-size:18px;line-height:1}
+/* Проценты здесь считаются от ширины плитки: так крестик стоит в правом нижнем углу картинки */
+.del{margin-top:calc(62.5% - var(--b));right:0;display:grid;place-items:end;padding:0 4.5px 4.5px 0;background:none;color:#4b5865}.del svg{width:calc(var(--b)*.37);height:calc(var(--b)*.37);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}.del:hover{color:#0f1820}
+.tile:hover :is(.more,.del),:is(.more,.del):focus-visible{opacity:1}
+#undo{display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%}#undo[hidden]{display:none}#undo:hover{filter:brightness(1.1)}#undo.up,#undo.down{position:absolute;right:30px;top:6px;box-shadow:0 2px 10px #0008}#undo.down{top:calc(100% + 6px)}#undo svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .tile .new{border:0;background:none;cursor:pointer;padding:0}
 .new .face{background:color-mix(in srgb,var(--panel) 55%,transparent);box-shadow:none;border:1.5px dashed var(--line);font-size:34px;font-weight:300;color:var(--soft)}
 .new:hover .face{color:var(--ink);border-color:var(--acc)}
@@ -41,7 +46,8 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;background:color-
 .tile.before::before,.tile.after::after{content:"";position:absolute;top:0;height:calc(var(--tile)*.6);width:3px;border-radius:2px;background:var(--acc)}
 .tile.before::before{left:-12px}.tile.after::after{right:-12px}
 .empty{grid-column:1/-1;text-align:center;color:#fff;padding:30px;text-shadow:0 1px 3px #000c}
-@media(prefers-reduced-motion:reduce){.face{transition:none}}
+.more,.del{transition:transform .12s}
+@media(prefers-reduced-motion:reduce){.face,.more,.del{transition:none}}
 
 dialog{border:0;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);width:min(760px,94vw);max-height:94vh;box-shadow:0 20px 60px #000a}
 dialog::backdrop{background:#0009}
@@ -127,7 +133,7 @@ body.popup{width:640px;min-height:0;background:var(--panel)}
 .ico:disabled{opacity:.45;cursor:default}
 html.lock{overflow:hidden}
 #credit{position:fixed;left:14px;bottom:10px;z-index:2;font-size:12px;color:#fff;background:#0009;padding:4px 10px;border-radius:12px}#credit a{color:inherit}
-#quick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:0 3px;border-radius:10px}#quick[data-align=center]{justify-content:center}#quick.drop{outline:2px dashed var(--acc);outline-offset:-2px}header:has(#quick:not([hidden])){padding-top:0;padding-bottom:0;row-gap:0}#quick:not([hidden])~#groups{padding-block:2px}
+#quick{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:0 3px;border-radius:10px}#quick[data-align=center]{justify-content:center}#quick.drop{outline:2px dashed var(--acc);outline-offset:-2px}header:has(#quick:not([hidden])){padding-top:0;padding-bottom:0;row-gap:0}#quick:not([hidden])~#groups{padding-block:3px 4px}
 .q{position:relative;width:var(--quick);color:inherit;text-decoration:none;min-width:0}.q .face{border-radius:0 0 7px 7px;box-shadow:0 1px 4px #0006}.q:hover .face{filter:brightness(1.08)}.q:focus-visible{outline-offset:-2px}.q .face .letter{font-size:calc(var(--quick)*.32)}
 .qname{display:block;margin-top:3px;font-size:11px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q.dragging{opacity:.35}.q.before::before,.q.after::after{content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:var(--acc)}.q.before::before{left:-6px}.q.after::after{right:-6px}

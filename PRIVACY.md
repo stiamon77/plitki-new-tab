@@ -17,10 +17,11 @@ Requests go straight from your browser to the services below. They see your IP a
 
 | When | Where | What is sent |
 |---|---|---|
-| Logo lookup. In the Chrome Web Store version it starts only after you agree | Wikidata, Wikimedia Commons, jsDelivr | The name of the site (for example `example.com`) and the tile name (when you use the toolbar button, it starts as the page title) |
+| Logo lookup. In the Chrome Web Store version it starts only after you agree | Wikidata, Wikimedia Commons, jsDelivr | The name of the site (for example `example.com`) and the tile name (when you add a site from the toolbar icon, it starts as the page title) |
 | Same, full build from GitHub only, after you allow it | Google site icons (`t1.gstatic.com`) | The name of the site |
 | You click “From the site”, or add an image by its address | That site | An ordinary page or image request |
 | You import from Speed Dial [FVD] with “Download previews” ticked | The sites where those previews are stored | An ordinary image request, without cookies |
+| You add a weather tile | geocoding-api.open-meteo.com, api.open-meteo.com | The city name you type, then its coordinates, about every 30 minutes while a new tab is open. Plitki never detects your location |
 | You turn on web wallpapers from Wallhaven | `wallhaven.cc` | The topics you picked |
 | You turn on web wallpapers from Unsplash | `unsplash.com` | The topics you picked, your own Unsplash key, and a notice that a photo was used (required by Unsplash) |
 | You click “Search for image” | Google Search opens in a new tab | The tile name and the word “logo” |
@@ -52,6 +53,7 @@ Questions: https://github.com/stiamon77/plitki-new-tab/issues
 - поиск логотипа: имя сайта и название плитки — в Wikidata, Wikimedia Commons и jsDelivr (в версии из магазина только после согласия); в полной сборке с GitHub ещё имя сайта — в Google, если разрешить;
 - «На самом сайте» и картинка по адресу: обычный запрос к этому сайту;
 - перенос из Speed Dial [FVD] с галочкой «Скачать превью»: обычный запрос картинки к сайтам, где она лежит, без cookie;
+- плитка погоды: на Open-Meteo.com уходят название города, которое ты впишешь, и его координаты, примерно раз в полчаса, пока открыта новая вкладка. Твоё местоположение Plitki не определяет;
 - фоны из интернета: выбранные темы — в Wallhaven или Unsplash, для Unsplash ещё твой ключ и отметка об использовании фото;
 - «Искать картинку»: открывается поиск Google с названием плитки.
 

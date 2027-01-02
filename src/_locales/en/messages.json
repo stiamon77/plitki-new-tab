@@ -6,6 +6,12 @@
     "message": "Site tiles, groups, logos, your own wallpapers and sync through your own folder. No ads, no accounts, no tracking."
   },
   "action": {
-    "message": "Add this site to Plitki"
+    "message": "Plitki. Right-click for more"
+  },
+  "menu_tiles": {
+    "message": "Open tiles"
+  },
+  "menu_add": {
+    "message": "Add this site"
   }
 }

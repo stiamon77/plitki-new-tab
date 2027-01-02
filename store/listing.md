@@ -9,6 +9,7 @@
 Plitki turns your new tab into tiles of the sites you use. No ads, no accounts, no tracking.
 
 • Tiles in groups, plus a row of small quick-access tiles
+• Weather tiles in the same row: any city, five days ahead
 • Logos found in open catalogs or on the site itself, page screenshots, or your own pictures
 • Sync through your own folder: Google Drive, Nextcloud, Dropbox or any other
 • Wallpapers: a color, your picture, your folder, or photos by topic from Wallhaven and Unsplash
@@ -24,6 +25,7 @@ Open source, GPL-3.0: https://github.com/stiamon77/plitki-new-tab
 Plitki превращает новую вкладку в плитки твоих сайтов. Без рекламы, аккаунтов и слежки.
 
 • Плитки по группам и ряд маленьких плиток быстрого доступа
+• Плитки погоды в том же ряду: любой город, прогноз на пять дней
 • Логотипы из открытых каталогов или с самого сайта, снимки страниц, свои картинки
 • Синхронизация через свою папку: Google Диск, Nextcloud, Dropbox или любую другую
 • Фоны: цвет, своя картинка, своя папка или фото по темам из Wallhaven и Unsplash
@@ -42,13 +44,16 @@ Plitki превращает новую вкладку в плитки твоих
 ## Privacy practices
 
 **Single purpose**
-Replaces the new tab page with tiles of the user's own sites, arranged in groups over a wallpaper.
+Replaces the new tab page with tiles of the user's own sites, arranged in groups over a wallpaper, with optional weather tiles in the top row.
 
 **activeTab**
-When the user clicks the toolbar button to add the open page as a tile, the extension reads that page's icon and logo links and takes one screenshot for the tile image. Nothing happens without the click.
+When the user chooses to add the open page as a tile from the toolbar icon (its right-click menu, or a click if set so in settings), the extension reads that page's icon and logo links and takes one screenshot for the tile image. Nothing happens without that action.
 
 **scripting**
-Runs a small packaged function on the page the user is adding, only after the toolbar click, to find its logo and the logo's position for cropping.
+Runs a small packaged function on the page the user is adding, only after the user chooses to add it, to find its logo and the logo's position for cropping.
+
+**contextMenus**
+Adds two items to the right-click menu of the extension's own toolbar icon: open the tiles page, or add the open site as a tile. Nothing is added to web page menus.
 
 **unlimitedStorage**
 Tile images and a small stock of 2560×1440 wallpapers are stored locally in IndexedDB and can exceed the default quota.
@@ -58,9 +63,9 @@ Nothing is granted at install. Access is requested at runtime only for specific 
 
 **Remote code:** No. All code is in the package.
 
-**Data usage:** tick *Web history* (names of sites being added are sent to logo catalogs after consent) and *Website content* (logos and page screenshots saved as tile images). Leave the rest empty. Tick all three certifications.
+**Data usage:** tick *Web history* (names of sites being added are sent to logo catalogs after consent), *Location* (only the city the user types for a weather tile; it is never detected) and *Website content* (logos and page screenshots saved as tile images). Leave the rest empty. Tick all three certifications.
 
 **Privacy policy:** https://github.com/stiamon77/plitki-new-tab/blob/main/PRIVACY.md
 
 ## Test instructions
-No account is needed. Open a new tab → “+” → type `wikipedia.org` → Tab → “Look up” → “Add”. To try the toolbar button, open any page and click the Plitki icon.
+No account is needed. Open a new tab → “+” → type `wikipedia.org` → Tab → “Look up” → “Add”. To try the toolbar button, open any page, right-click the Plitki icon and choose “Add this site”. A plain click opens the tiles.

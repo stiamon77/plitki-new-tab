@@ -1,6 +1,6 @@
 // Форма плитки: общая для новой вкладки и для кнопки на панели браузера.
 import { T } from './i18n.js';
-import { S, groups, tiles, set, setQuick, commit, uid, fixUrl, saveImage, imageUrl, lastOrder, cfg } from './state.js';
+import { S, groups, tiles, set, setQuick, commit, uid, fixUrl, saveImage, imageUrl, lastOrder, firstOrder, cfg, howToAdd } from './state.js';
 import { findLogos, findOnSite, askSite, fromUrl, hostOf, isIp, AUTO } from './logos.js';
 import { shrink, pickBacking } from './image.js';
 import { shoot, askIcons, mayLook, noShot, SHOTS } from './shot.js';
@@ -15,7 +15,21 @@ export function mountEditor(root, opt = {}) {
 
   const url = h('input', { type: 'text', value: t.url, placeholder: 'example.com', spellcheck: false, required: true });
   const name = h('input', { type: 'text', value: t.name, placeholder: T('Как подписать плитку') });
-  const group = h('select', {}, groups().map(g => h('option', { value: g.id, selected: g.id === t.g }, g.name)));
+  // Группа: выбрать из списка или тут же назвать новую. Новая создаётся только вместе с плиткой.
+  const NEW = '+new';
+  const group = h('select', { ariaLabel: T('Группа'), onchange: () => { if (group.value === NEW) naming(true); else before = group.value; } }, groups().map(g => h('option', { value: g.id, selected: g.id === t.g }, g.name)), h('option', { value: NEW }, T('+ Новая группа…')));
+  let before = group.value;
+  const newName = h('input', { type: 'text', maxLength: 80, placeholder: T('Название группы'), ariaLabel: T('Название группы'), onkeydown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); naming(false); group.focus(); } }, onblur: () => { if (!newName.value.trim()) naming(false); } });
+  const newGroup = h('span', { className: 'newg', hidden: true }, newName, h('button', { type: 'button', title: T('Вернуться к списку'), ariaLabel: T('Вернуться к списку'), onclick: () => { naming(false); group.focus(); } }, '✕'));
+  // Куда в группе: выбор запоминается
+  let place = cfg('place');
+  const where = old ? null : h('span', { className: 'seg', role: 'group', ariaLabel: T('Место в группе') }, [['start', T('в начало')], ['end', T('в конец')]].map(([v, n]) => { const b = h('button', { type: 'button', onclick: e => { e.preventDefault(); place = v; for (const x of where.children) x.setAttribute('aria-pressed', x === b); } }, n); b.setAttribute('aria-pressed', v === place); return b; }));
+  const naming = on => { group.hidden = on; newGroup.hidden = !on; if (on) newName.focus(); else { newName.value = ''; group.value = before; } };
+  const groupId = () => {
+    const n = newName.value.trim(); if (newGroup.hidden || !n) return before;
+    const same = groups().find(g => g.name.toLowerCase() === n.toLowerCase()); if (same) return same.id;
+    const id = uid(); set('groups', id, { name: n, o: (groups().at(-1)?.o ?? 0) + 1 }); return id;
+  };
   const face = h('div', { className: 'face' });
   const list = h('div', { className: 'cands' });
   const note = h('p', { className: 'note' });
@@ -73,13 +87,13 @@ export function mountEditor(root, opt = {}) {
     say(T('Смотрю на сайте…'));
     try { const r = await findOnSite(u, o, addFound); if (r[0] && !chosenByHand && !blob && !dead) { await use(r[0].blob, 'contain'); r[0].blob = blob; draw(); }
       say(r.length ? T`На сайте найдено: ${r.length}. Доступ к сайту снова закрыт` : T('На сайте логотип не нашёлся')); }
-    catch { say(T('Сайт не ответил. Открой его и нажми кнопку Plitki на панели браузера'), true); }
+    catch { say(T`Сайт не ответил. Открой его и ${howToAdd()}`, true); }
   }
   // Сборка для магазина: снимок делает кнопка на панели, ей доступ ко всем сайтам не нужен.
-  function visit() {
+  async function visit() {
     const u = fixUrl(url.value); if (!/^https?:/.test(u)) return say(T('Сначала впиши адрес сайта'), true);
     if (noShot(hostOf(u))) return say(T('Chrome не разрешает снимать страницы своего магазина') + T('. Выбери логотип или вставь картинку'), true);
-    localStorage.group = group.value; dead = true; opt.done?.(null); chrome.tabs.create({ url: u });
+    localStorage.group = groupId(); await commit(); dead = true; opt.done?.(null); chrome.tabs.create({ url: u });
   }
   // Снимок сайта: по кнопке или сам при добавлении, если картинки нет.
   async function snap(byHand) {
@@ -120,9 +134,10 @@ export function mountEditor(root, opt = {}) {
       form.tried = true;
       if (!await snap()) { note.textContent += T('. Нажми «Добавить» ещё раз, и плитка будет с буквой'); return; }
     }
-    const id = opt.id ?? uid(), g = group.value;
+    const id = opt.id ?? uid(), g = groupId();
     const patch = { url: u, name: name.value.trim() || hostOf(u), g, fit: t.fit, pad: t.pad, back: t.back, img: blob ? await saveImage(blob) : t.img };
-    if (!old || old.g !== g) patch.o = lastOrder(g);
+    if (!old || old.g !== g) patch.o = !old && place === 'start' ? firstOrder(g) : lastOrder(g);
+    if (!old && place !== cfg('place')) set('settings', 'place', { v: place });
     set('tiles', id, patch); if (inBar.checked !== !!old?.q) setQuick(id, inBar.checked);
     await commit(); dead = true; opt.done?.(id);
   }
@@ -136,11 +151,11 @@ export function mountEditor(root, opt = {}) {
         h('div', { className: 'f' }, swatches)),
       h('div', { className: 'form', style: 'padding:0;align-content:start' },
         h('label', { className: 'f' }, T('Адрес'), url),
-        h('div', { className: 'two', style: 'padding:0' }, h('label', { className: 'f' }, T('Название'), name), h('label', { className: 'f' }, T('Группа'), group)),
+        h('div', { className: 'two', style: 'padding:0' }, h('label', { className: 'f' }, T('Название'), name), h('label', { className: 'f' }, h('span', { className: 'cap' }, T('Группа'), where), group, newGroup)),
         h('div', { className: 'row' },
           h('button', { type: 'button', className: 'btn', onclick: () => mayLook() ? search() : consent() }, T('Найти логотип')),
           opt.popup ? null : h('button', { type: 'button', className: 'btn', onclick: site, title: T('Браузер спросит доступ к этому сайту, после поиска он снимается') }, T('На самом сайте')),
-          opt.popup || (!SHOTS && old) ? null : h('button', { type: 'button', className: 'btn', onclick: () => SHOTS ? snap(true) : visit(), title: SHOTS ? T('Сайт откроется в отдельном окне на несколько секунд') : T('Сайт откроется в новой вкладке, снимок сделает кнопка Plitki на панели браузера') }, T('Снимок сайта')),
+          opt.popup || (!SHOTS && old) ? null : h('button', { type: 'button', className: 'btn', onclick: () => SHOTS ? snap(true) : visit(), title: SHOTS ? T('Сайт откроется в отдельном окне на несколько секунд') : T`Сайт откроется в новой вкладке. Там ${howToAdd()}` }, T('Снимок сайта')),
           h('button', { type: 'button', className: 'btn', onclick: () => pickFile.click() }, T('Файл')), noImg),
         list, note,
         h('div', { className: 'row', style: 'flex-wrap:nowrap' }, imgUrl,

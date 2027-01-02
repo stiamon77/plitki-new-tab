@@ -20,6 +20,7 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 - **Tiles and groups.** Drag to reorder, right-click to edit, an extra row of small quick-access tiles.
 - **Tile images.** Looks for a logo in open catalogs or on the site itself, takes a screenshot of the page, or uses your own file, address or Ctrl+V.
 - **Sync through your own folder.** Point Plitki at a folder inside Google Drive, Nextcloud, Dropbox or any other synced folder. Tiles, images and settings travel with it. Each computer writes only its own file.
+- **Info tiles.** Weather for any city in the top row: now and five days ahead, from [Open-Meteo](https://open-meteo.com/), no key. More kinds may follow.
 - **Wallpapers.** A color, one image, your own folder, or pictures by topic from Wallhaven (no key) and Unsplash (your own free key). Random or in order.
 - **Import and export.** Plitki backup (JSON), browser bookmarks (HTML) and Speed Dial [FVD] with previews: [how to move](docs/fvd.md).
 - English and Russian interface, dark and light themes.
@@ -47,13 +48,14 @@ node tools/build.mjs
 | Output | Difference |
 |---|---|
 | `dist/plitki` | Full build. Can take a screenshot by itself (asks once for access to all sites and holds it only while taking the picture) and can use Google's site icons. |
-| `dist/store` | Chrome Web Store build. Neither of those permissions: screenshots are taken with the toolbar button, and logo lookups start only after you agree. |
+| `dist/store` | Chrome Web Store build. Neither of those permissions: screenshots are taken when you add an open site from the toolbar icon, and logo lookups start only after you agree. |
 
 ## Permissions
 
 | Permission | Why |
 |---|---|
-| `activeTab`, `scripting` | When you click the toolbar button: find the logo on the open page and take its screenshot. Only that page, only then. |
+| `activeTab`, `scripting` | When you add the open site from the toolbar icon: find the logo on the open page and take its screenshot. Only that page, only then. |
+| `contextMenus` | Right-click menu of the toolbar icon: open tiles or add this site. |
 | `unlimitedStorage` | Tile images and wallpapers are kept in the browser. |
 | Access to sites (optional) | Asked only for the sites needed, when you press a button that needs them. |
 
@@ -64,3 +66,5 @@ See [PRIVACY.md](PRIVACY.md) for every address Plitki can contact.
 [GPL-3.0](LICENSE). Copyright © 2027 stiamon77.
 
 Logo name lists come from [gilbarbara/logos](https://github.com/gilbarbara/logos) and [simple-icons](https://github.com/simple-icons/simple-icons), both CC0. Logos themselves belong to their owners and are not part of this repository.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0. Its free service is for non-commercial use.

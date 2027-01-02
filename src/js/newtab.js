@@ -10,6 +10,7 @@ import { h, letterFace } from './ui.js';
 import { tidy, askIcons, mayLook, SHOTS, GICONS } from './shot.js';
 import { lang, setLang, RU } from './i18n.js';
 import * as fvd from './fvd.js';
+import * as wd from './widgets.js';
 
 const $ = id => document.getElementById(id);
 const grid = $('grid'), nav = $('groups'), menu = $('menu'), panel = $('settings');
@@ -37,15 +38,31 @@ function drawGroups() {
 // ---------- быстрый доступ ----------
 let qturn = 0;
 async function drawQuick() {
-  const list = st.cfg('quick') ? st.quick() : [], my = ++qturn, pics = await Promise.all(list.map(t => st.imageUrl(t.img)));
+  const list = st.bar().filter(x => x.kind ? !x.off : st.cfg('quick')), my = ++qturn, [pics] = await Promise.all([Promise.all(list.map(t => t.kind ? '' : st.imageUrl(t.img))), wd.prepare()]);
   if (my !== qturn) return;
   $('quick').hidden = !list.length; $('quick').dataset.align = st.cfg('quickAlign');
   $('quick').replaceChildren(...list.map((t, i) => {
+    if (t.kind) return widget(t);
     const a = h('a', { className: 'q', href: t.url, title: t.name + '\n' + t.url, ariaLabel: t.name, draggable: true, rel: 'noopener', onclick: e => go(e, t.url), oncontextmenu: e => { if (e.shiftKey) return; e.preventDefault(); tileMenu(t, e); } }, faceOf(t, pics[i]), st.cfg('quickTitles') ? h('span', { className: 'qname' }, t.name) : null);
     if (st.cfg('open') === 'new') a.target = '_blank';
     a.dataset.q = t.id; return a;
   }));
 }
+function widget(w) {
+  const e = h('div', { className: 'q w', tabIndex: 0, role: 'button', draggable: true, title: wd.label(w), ariaLabel: wd.label(w), onclick: () => openCard(w.id), onkeydown: x => { if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); openCard(w.id); } },
+    oncontextmenu: x => { if (x.shiftKey) return; x.preventDefault(); openMenu([[T('Изменить'), () => editWidget(w.id)], [T('Обновить сейчас'), guard(() => wd.update(w.id, true))], [T('Скрыть'), () => { st.set('widgets', w.id, { off: 1 }); return st.commit(); }], [T('Удалить'), () => drop('widgets', [w.id], T`Погода «${w.name}» удалена`), 1]], x); } }, wd.face(w), st.cfg('quickTitles') ? h('span', { className: 'qname' }, w.name) : null);
+  e.dataset.q = w.id; return e;
+}
+const card = $('card'); let carded = null;
+function openCard(id) {
+  const w = st.widgets().find(x => x.id === id), at = document.querySelector(`.q[data-q="${id}"]`); if (!w || !at) { card.hidden = true; return; }
+  card.replaceChildren(h('div', {}, wd.card(w, () => { card.hidden = true; editWidget(id); }))); card.ariaLabel = wd.label(w); card.hidden = false; carded = id;
+  const r = at.getBoundingClientRect(); card.style.left = Math.max(8, Math.min(r.left, innerWidth - card.offsetWidth - 8)) + 'px'; card.style.top = r.bottom + 8 + 'px';
+}
+function editWidget(id) {
+  const d = $('ask'); wd.mountWeather(d, { id, done: async x => { d.close(); if (x) { await wd.update(x); wd.tidyUp(); } } }); d.showModal();
+}
+wd.onData(id => { drawQuick().then(() => { if (!card.hidden && carded === id) openCard(id); }); });
 let turn = 0;
 async function draw() {
   look(); drawGroups(); drawQuick();
@@ -85,9 +102,9 @@ function openMenu(items, e) {
   menu.style.left = Math.min(x, innerWidth - menu.offsetWidth - 8) + 'px'; menu.style.top = Math.min(y, innerHeight - menu.offsetHeight - 8) + 'px';
   menu.firstChild.focus();
 }
-addEventListener('pointerdown', e => { if (!menu.contains(e.target)) menu.hidden = true; if (!panel.hidden && !panel.contains(e.target) && !e.target.closest('dialog,#gear,#toast')) panel.hidden = true; });
+addEventListener('pointerdown', e => { if (!card.contains(e.target) && !e.target.closest('.w')) card.hidden = true; if (!menu.contains(e.target)) menu.hidden = true; if (!panel.hidden && !panel.contains(e.target) && !e.target.closest('dialog,#gear,#toast')) panel.hidden = true; });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!menu.hidden) menu.hidden = true; else if (!document.querySelector('dialog[open]')) panel.hidden = true; }
+  if (e.key === 'Escape') { if (!menu.hidden) menu.hidden = true; else if (!card.hidden) card.hidden = true; else if (!document.querySelector('dialog[open]')) panel.hidden = true; }
   if (!menu.hidden && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...menu.children]; l[(l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); }
 });
 const tileMenu = (t, e) => openMenu([
@@ -142,13 +159,15 @@ document.addEventListener('dragover', e => {
   clear(); if (!g && !t) return; e.preventDefault();
   if (g) g.classList.add('drop'); else if (t.dataset.id !== drag.tile) { const r = t.getBoundingClientRect(); t.classList.add(e.clientX < r.left + r.width / 2 ? 'before' : 'after'); }
 });
-const quickBetween = (id, target, after) => between(st.quick().filter(x => x.id !== id).map(x => ({ id: x.id, o: x.qo })), target, after);
+const quickBetween = (id, target, after) => between(st.bar().filter(x => x.id !== id).map(x => ({ id: x.id, o: x.qo })), target, after);
 const between = (list, id, after) => { const l = list, i = l.findIndex(x => x.id === id), a = after ? l[i] : l[i - 1], b = after ? l[i + 1] : l[i]; return a && b ? (a.o + b.o) / 2 : a ? a.o + 1 : b.o - 1; };
 document.addEventListener('drop', async e => {
   if (!drag) return;
   if (!drag.group && e.target.closest('#quick')) {
     e.preventDefault(); const id = drag.quick ?? drag.tile, k = e.target.closest('.q');
-    if (k && k.dataset.q !== id) st.set('tiles', id, { q: 1, qo: quickBetween(id, k.dataset.q, k.classList.contains('after')) });
+    const qo = k && k.dataset.q !== id ? quickBetween(id, k.dataset.q, k.classList.contains('after')) : null;
+    if (drag.tile && !st.cfg('quick')) st.set('settings', 'quick', { v: true });
+    if (qo !== null) st.S.widgets[id] ? st.set('widgets', id, { qo }) : st.set('tiles', id, { q: 1, qo });
     else if (drag.tile && !st.S.tiles[id].q) st.setQuick(id, true); else return;
     return st.commit();
   }
@@ -187,6 +206,9 @@ const PART = {
     pick('open', T('Открывать сайт'), [['cur', T('В этой вкладке')], ['new', T('В новой вкладке')], ['bg', T('В новой, в фоне')]])],
   quick: () => [check('quick', T('Показывать ряд'), st.quick().length ? T`Плиток в ряду: ${st.quick().length}. Порядок меняется перетаскиванием.` : T('Пока пусто. Добавить плитку: правой кнопкой по ней → «В быстрый доступ», или галочкой в окне плитки.')),
     st.cfg('quick') ? [range('quickSize', T('Размер'), 36, 160), check('quickTitles', T('Подписи')), seg('quickAlign', T('Расположение'), [['left', T('Слева')], ['center', T('По центру')]])] : null],
+  info: () => [st.widgets().map(w => line(T('Погода: ') + w.name, h('span', { className: 'val' }, key(h('button', { type: 'button', className: 'btn', onclick: () => editWidget(w.id) }, T('Изменить')), 'edit-' + w.id),
+    key(h('input', { type: 'checkbox', className: 'switch', role: 'switch', ariaLabel: T('Погода: ') + w.name, checked: !w.off, onchange: async e => { st.set('widgets', w.id, { off: e.target.checked ? 0 : 1 }); await st.commit(); wd.update(w.id); } }), 'on-' + w.id)))),
+    h('div', { className: 'row' }, btn(T('Добавить погоду'), () => editWidget())), st.widgets().length ? h('p', { className: 'note' }, T('Плитки стоят в верхнем ряду и двигаются перетаскиванием. Удалить: правой кнопкой по плитке.')) : null],
   theme: () => seg('theme', T('Тема'), [['dark', T('Тёмная')], ['light', T('Светлая')]]),
   bg: () => {
     const m = st.cfg('bgMode'), name = sync.folderName(), s = sync.status;
@@ -201,8 +223,9 @@ const PART = {
       m !== 'color' ? [pick('bgFit', T('Размещение'), [['cover', T('Заполнить')], ['contain', T('Целиком')], ['tile', T('Замостить')]]), range('bgDim', T('Затемнение'), 0, 80)] : null,
       usesFolder() || usesWeb() ? h('p', { className: 'note', id: 'origin' }, T('Сейчас на экране: '), ...(origin ? originLine(origin) : [T('прежняя картинка, новая ещё не загрузилась')])) : null];
   },
+  button: () => [pick('button', T('По нажатию'), [['tiles', T('Открыть плитки')], ['add', T('Добавить сайт')]]), h('p', { className: 'note' }, T('Оба действия есть по правой кнопке на значке.'))],
   logos: () => [check('autoLogo', T('Искать логотип сразу'), GICONS ? T('При поиске логотипа имя сайта и название плитки уходят в Google (значки), Wikidata и jsDelivr. Больше ничего не отправляется.') : T('При поиске логотипа имя сайта и название плитки уходят в Wikidata и jsDelivr. Больше ничего не отправляется.')),
-    check('autoShot', T('Нет логотипа: снимок сайта'), SHOTS ? T('Для снимка сайт на несколько секунд открывается в отдельном окне. Chrome один раз спросит доступ ко всем сайтам; расширение берёт его только на время снимка и сразу возвращает.') : T('Снимок делается, когда добавляешь открытый сайт кнопкой Plitki на панели браузера.')),
+    check('autoShot', T('Нет логотипа: снимок сайта'), SHOTS ? T('Для снимка сайт на несколько секунд открывается в отдельном окне. Chrome один раз спросит доступ ко всем сайтам; расширение берёт его только на время снимка и сразу возвращает.') : T`Снимок делается, когда добавляешь открытый сайт: ${st.howToAdd()}.`),
     h('div', { className: 'row' }, btn(filling ? T('Остановить') : T('Подобрать всем без картинки'), fillAll))],
   sync: () => {
     const s = sync.status, name = sync.folderName();
@@ -216,8 +239,8 @@ const PART = {
   about: () => [line('Язык / Language', key(h('select', { ariaLabel: 'Язык / Language', onchange: e => setLang(e.target.value) }, [['auto', T('Как в браузере')], ['ru', 'Русский'], ['en', 'English']].map(([v, n]) => h('option', { value: v, selected: v === lang }, n))), 'lang')),
     h('p', { className: 'note' }, `Plitki ${chrome.runtime.getManifest().version} · `, out(HOME, T('исходный код')), ' · ', out(HOME + '/blob/main/PRIVACY.md', T('конфиденциальность')), ' · ', out(HOME + '/blob/main/LICENSE', 'GPL-3.0'))],
 };
-const TABS = { view: [T('Вид'), () => [sub(null, PART.theme()), sub(T('Плитки'), PART.tiles()), sub(T('Быстрый доступ'), PART.quick())]], bg: [T('Фон'), () => sub(null, PART.bg())],
-  data: [T('Данные'), () => [sub(T('Синхронизация'), PART.sync()), sub(T('Копия и перенос'), PART.copy())]], more: [T('Ещё'), () => [sub(T('Логотипы'), PART.logos()), sub(T('О расширении'), PART.about())]] };
+const TABS = { view: [T('Вид'), () => [sub(null, PART.theme()), sub(T('Плитки'), PART.tiles()), sub(T('Быстрый доступ'), PART.quick()), sub(T('Информационные плитки'), PART.info())]], bg: [T('Фон'), () => sub(null, PART.bg())],
+  data: [T('Данные'), () => [sub(T('Синхронизация'), PART.sync()), sub(T('Копия и перенос'), PART.copy())]], more: [T('Ещё'), () => [sub(T('Значок Plitki на панели браузера'), PART.button()), sub(T('Логотипы'), PART.logos()), sub(T('О расширении'), PART.about())]] };
 let tab = 'view';
 
 function drawSettings() {
@@ -361,7 +384,7 @@ async function importText(text) {
     if (j?.app !== 'plitki') throw new Error(T('этот файл Plitki не понимает'));
     const c = st.clean(j);
     for (const [name, d] of Object.entries(j.images ?? {})) if (st.IMG_NAME.test(name) && String(d).startsWith('data:image/')) await st.saveImage(await (await fetch(d)).blob());
-    for (const p of ['groups', 'tiles', 'settings']) for (const [id, v] of Object.entries(c[p])) { if (v.del) continue; const { u, ...rest } = v; st.set(p, id, rest); if (p === 'tiles') n++; }
+    for (const p of ['groups', 'tiles', 'settings', 'widgets']) for (const [id, v] of Object.entries(c[p])) { if (v.del) continue; const { u, ...rest } = v; st.set(p, id, rest); if (p === 'tiles') n++; }
   }
   await st.commit(); toast(T`Загружено плиток: ${n}`);
 }
@@ -369,8 +392,10 @@ async function importText(text) {
 // ---------- запуск ----------
 sync.onStatus((s, why) => { const p = $('syncpill'); p.hidden = !(s.code === 'need' || s.code === 'error'); p.textContent = s.code === 'need' ? T('Подключить папку') : T('Синхронизация не идёт'); p.title = s.text; drawSettings(); if (why === 'images') { draw(); applyBg(); } });
 $('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') await sync.reconnect(); else { tab = 'data'; panel.hidden = false; drawSettings(); sync.sync(); } });
-st.onChange(why => { draw(); applyBg(); drawSettings(); if (why === 'local') sync.syncSoon(); });
-await st.load(); await draw(); await applyBg(true);
-sync.init(); tidy();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sync.sync(); });
-setInterval(() => { if (!document.hidden) sync.sync(); }, 60000);
+// Значок на панели: окошко назначено, только если выбрано «Добавить сайт» (см. sw.js)
+const toolbar = () => chrome.action.setPopup({ popup: st.cfg('button') === 'add' ? 'popup.html' : '' });
+st.onChange(why => { toolbar(); draw(); if (why !== 'local') wd.update(); applyBg(); drawSettings(); if (why === 'local') sync.syncSoon(); });
+await st.load(); toolbar(); for (const [id, title] of [['tiles', T('Открыть плитки')], ['add', T('Добавить этот сайт')]]) chrome.contextMenus.update(id, { title }).catch(() => {}); await draw(); await applyBg(true);
+sync.init(); tidy(); wd.update();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync.sync(); wd.update(); } });
+setInterval(() => { if (!document.hidden) { sync.sync(); wd.update(); } }, 60000);

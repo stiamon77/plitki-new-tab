@@ -33,5 +33,5 @@ async function fromPage(add) {
   await fetchList(list, c => c && add([{ ...c, src: T('Со страницы'), keep: 1 }]));
 }
 if (web) mountEditor(root, { popup: true, url: tab.url, name: tab.title?.split(/\s[|—–-]\s/)[0].slice(0, 60) || hostOf(tab.url), group: localStorage.group, extra: fromPage, done: () => close() });
-else root.replaceChildren(h('div', { className: 'form' }, h('h2', {}, 'Plitki'), h('p', { className: 'note' }, T('Открой сайт, который хочешь добавить, и нажми эту кнопку ещё раз.')),
+else root.replaceChildren(h('div', { className: 'form' }, h('h2', {}, 'Plitki'), h('p', { className: 'note' }, T`Открой сайт, который хочешь добавить, и ${st.howToAdd()}.`),
   h('button', { className: 'btn main', onclick: () => { chrome.tabs.create({}); close(); } }, T('Открыть плитки'))));

@@ -3,10 +3,10 @@ import { T } from './i18n.js';
 import * as db from './db.js';
 
 export const DEFAULTS = {
-  open: 'new', size: 190, titles: true, caption: 'name', quick: true, quickSize: 72, quickTitles: false, quickAlign: 'left', fontSize: 13, theme: 'dark',
+  open: 'new', button: 'tiles', place: 'end', size: 190, titles: true, caption: 'name', quick: true, quickSize: 72, quickTitles: false, quickAlign: 'left', fontSize: 13, theme: 'dark',
   bgMode: 'color', bgColor: '#17212b', bgImage: '', bgFit: 'cover', bgDim: 25, bgRotate: 'day', bgRandom: true, webTopics: 'night sky,space', webDark: true, webSource: 'wallhaven', autoLogo: true, autoShot: true,
 };
-const blank = () => ({ groups: { main: { name: T('Главная'), o: 1, u: 1 } }, tiles: {}, settings: {} });
+const blank = () => ({ groups: { main: { name: T('Главная'), o: 1, u: 1 } }, tiles: {}, settings: {}, widgets: {} });
 export let S = blank();
 export const uid = () => crypto.randomUUID().slice(0, 13);
 export const cfg = k => S.settings[k]?.v ?? DEFAULTS[k];
@@ -26,7 +26,7 @@ export const IMG_NAME = /^[a-f0-9]{32}\.(png|jpg|webp|svg|gif|avif|ico|bmp)$/;
 const newer = (a, b) => !a ? b : !b ? a : a.u !== b.u ? (a.u > b.u ? a : b) : (JSON.stringify(a) >= JSON.stringify(b) ? a : b);
 export function merge(a, b) {
   const out = {};
-  for (const part of ['groups', 'tiles', 'settings']) {
+  for (const part of ['groups', 'tiles', 'settings', 'widgets']) {
     out[part] = {};
     for (const id of new Set([...Object.keys(a?.[part] ?? {}), ...Object.keys(b?.[part] ?? {})]))
       out[part][id] = newer(a?.[part]?.[id], b?.[part]?.[id]);
@@ -35,7 +35,7 @@ export function merge(a, b) {
 }
 // Данные из файлов чужие, пока не проверены: лишнее отбрасываем.
 export function clean(raw) {
-  const out = { groups: {}, tiles: {}, settings: {} };
+  const out = { groups: {}, tiles: {}, settings: {}, widgets: {} };
   const each = (part, fn) => { for (const [id, v] of Object.entries(raw?.[part] ?? {})) if (/^[\w-]{1,40}$/.test(id) && v && Number.isFinite(v.u)) { const r = fn(v, id); if (r) out[part][id] = { ...r, u: v.u }; } };
   each('groups', g => g.del ? { del: 1 } : { name: String(g.name ?? '').slice(0, 80) || T('Группа'), o: +g.o || 0 });
   each('tiles', t => {
@@ -45,6 +45,11 @@ export function clean(raw) {
       fit: t.fit === 'cover' ? 'cover' : 'contain', pad: Math.min(40, Math.max(0, Number.isFinite(+t.pad) ? +t.pad : 14)), back: /^#[0-9a-f]{6}$/i.test(t.back) ? t.back : '#ffffff', ...(t.q ? { q: 1, qo: +t.qo || 0 } : {}) };
   });
   each('settings', (s, k) => k in DEFAULTS && typeof s.v === typeof DEFAULTS[k] ? { v: s.v } : null);
+  each('widgets', w => {
+    if (w.del) return { del: 1 };
+    const lat = +w.lat, lon = +w.lon; if (w.kind !== 'weather' || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    return { kind: 'weather', name: String(w.name ?? '').slice(0, 80), place: String(w.place ?? '').slice(0, 160), lat, lon, unit: w.unit === 'f' ? 'f' : 'c', qo: +w.qo || 0, off: w.off ? 1 : 0 };
+  });
   return out;
 }
 
@@ -78,7 +83,13 @@ export async function commit() {
 }
 export const setCfg = (k, v) => { set('settings', k, { v }); return commit(); };
 export const quick = () => tiles().filter(t => t.q).sort((a, b) => (a.qo ?? 0) - (b.qo ?? 0) || (a.id < b.id ? -1 : 1)); // быстрый доступ
-export const setQuick = (id, on) => set('tiles', id, on ? { q: 1, qo: (quick().at(-1)?.qo ?? 0) + 1 } : { q: 0 });
+export const setQuick = (id, on) => set('tiles', id, on ? { q: 1, qo: barEnd() } : { q: 0 });
+// Верхний ряд: плитки быстрого доступа и информационные плитки, порядок у них общий.
+const byRow = (a, b) => (a.qo ?? 0) - (b.qo ?? 0) || (a.id < b.id ? -1 : 1);
+export const widgets = () => Object.entries(S.widgets).filter(([, w]) => !w.del).map(([id, w]) => ({ id, ...w })).sort(byRow);
+export const bar = () => [...quick(), ...widgets()].sort(byRow);
+export const barEnd = () => (bar().at(-1)?.qo ?? 0) + 1;
+export const firstOrder = g => (tiles(g)[0]?.o ?? 2) - 1;
 export const lastOrder = g => (tiles(g).at(-1)?.o ?? 0) + 1;
 
 // --- картинки ---
@@ -101,3 +112,5 @@ export async function imageUrl(name) {
   const u = URL.createObjectURL(b); urls.set(name, u); return u;
 }
 export const usedImages = () => new Set([...tiles().map(t => t.img), cfg('bgImage')].filter(n => IMG_NAME.test(n)));
+// Как добавить открытый сайт: зависит от того, что выбрано для значка на панели.
+export const howToAdd = () => cfg('button') === 'add' ? T('нажми значок Plitki на панели браузера') : T('нажми правой кнопкой значок Plitki на панели браузера → «Добавить этот сайт»');

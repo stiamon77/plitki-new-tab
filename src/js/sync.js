@@ -69,8 +69,8 @@ async function run() {
     try { const j = await readJson(h); if (name === mine) own = j; all = merge(all, clean(j)); } catch { bad++; }
   }
   if (all) await absorb(all);
-  const body = JSON.stringify(canon({ groups: S.groups, tiles: S.tiles, settings: S.settings }));
-  if (!own || JSON.stringify(canon({ groups: own.groups, tiles: own.tiles, settings: own.settings })) !== body)
+  const body = JSON.stringify(canon({ groups: S.groups, tiles: S.tiles, settings: S.settings, widgets: S.widgets }));
+  if (!own || JSON.stringify(canon({ groups: own.groups, tiles: own.tiles, settings: own.settings, widgets: own.widgets })) !== body)
     await writeFile(data, mine, body);
 
   const there = new Set(), here = new Set(await db.keys('img'));

@@ -12,11 +12,13 @@ import { tidy, askIcons, mayLook, SHOTS, GICONS } from './shot.js';
 import { lang, setLang, RU } from './i18n.js';
 import * as fvd from './fvd.js';
 import * as wd from './widgets.js';
+import * as up from './updates.js';
+import { mountReport } from './report.js';
 
 const $ = id => document.getElementById(id);
 const grid = $('grid'), nav = $('groups'), menu = $('menu'), panel = $('settings');
 let cur = localStorage.group;
-const HOME = 'https://github.com/stiamon77/plitki-new-tab';
+const HOME = up.REPO;
 const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 let origin = null; // откуда текущий фон
 
@@ -240,7 +242,10 @@ const PART = {
   copy: () => [h('p', { className: 'note' }, T('Загрузка добавляет плитки, ничего не удаляя. Подходят копия Plitki, закладки браузера (HTML) и экспорт Speed Dial [FVD], его текст можно вставить прямо сюда: Ctrl+V.')),
     h('div', { className: 'row' }, btn(T('Сохранить в файл'), guard(exportAll)), btn(T('Загрузить из файла'), () => choose('.json,.html,.htm,.txt', guard(importFiles), true))), fvdBlock()],
   about: () => [line('Язык / Language', key(h('select', { ariaLabel: 'Язык / Language', onchange: e => setLang(e.target.value) }, [['auto', T('Как в браузере')], ['ru', 'Русский'], ['en', 'English']].map(([v, n]) => h('option', { value: v, selected: v === lang }, n))), 'lang')),
-    h('p', { className: 'note' }, `Plitki ${chrome.runtime.getManifest().version} · `, out(HOME, T('исходный код')), ' · ', out(HOME + '/blob/main/PRIVACY.md', T('конфиденциальность')), ' · ', out(HOME + '/blob/main/LICENSE', 'GPL-3.0'))],
+    line(T('Нашёл ошибку или есть идея'), btn(T('Сообщить'), () => { mountReport($('ask'), () => $('ask').close(), toast); $('ask').showModal(); $('ask').querySelector('textarea').focus(); })),
+    line(T`Версия ${up.NOW}`, h('span', { className: 'val' }, fresh ? [fresh.file || !up.STORE ? T`вышла ${fresh.v}` : T`готова ${fresh.v}`, updateBtn('')] : out(up.notes(up.NOW), T('Что нового')))),
+    up.STORE ? null : check('askVersion', T('Узнавать о новых версиях'), T('Раз в день расширение спрашивает у GitHub номер последней версии. О тебе ничего не отправляется, но GitHub видит IP-адрес, как при любом заходе на сайт.')),
+    h('p', { className: 'note' }, `Plitki ${up.NOW} · `, out(HOME, T('исходный код')), ' · ', out(HOME + '/blob/main/PRIVACY.md', T('конфиденциальность')), ' · ', out(HOME + '/blob/main/LICENSE', 'GPL-3.0'))],
 };
 const TABS = { view: [T('Вид'), () => [sub(null, PART.theme()), sub(T('Плитки'), PART.tiles()), sub(T('Быстрый доступ'), PART.quick()), sub(T('Информационные плитки'), PART.info())]], bg: [T('Фон'), () => sub(null, PART.bg())],
   data: [T('Данные'), () => [sub(T('Синхронизация'), PART.sync()), sub(T('Копия и перенос'), PART.copy())]], more: [T('Ещё'), () => [sub(T('Значок Plitki на панели браузера'), PART.button()), sub(T('Логотипы'), PART.logos()), sub(T('О расширении'), PART.about())]] };
@@ -396,6 +401,23 @@ async function importText(text) {
   await st.commit(); toast(T`Загружено плиток: ${n}`);
 }
 
+// ---------- новая версия ----------
+let fresh = null;
+const updateBtn = cls => up.STORE ? btn(T('Обновить'), guard(up.install), cls) : h('a', { className: 'btn ' + cls, href: fresh.file ?? up.notes(fresh.v), target: '_blank', rel: 'noopener' }, T('Скачать'));
+new ResizeObserver(() => document.body.style.setProperty('--head', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
+async function news() {
+  asks = st.cfg('askVersion');
+  if (asks) await up.look().catch(() => {});
+  fresh = await up.found(); if (!up.STORE && !asks) fresh = null;
+  const box = $('news'), show = fresh && !await up.postponed(fresh.v); $('gear').classList.toggle('dot', !!fresh); $('gear').title = fresh ? T`Настройки. Есть новая версия ${fresh.v}` : T('Настройки'); box.hidden = !show; drawSettings(); if (!show) return;
+  if (box.dataset.v === fresh.v) return; box.dataset.v = fresh.v;
+  box.replaceChildren(h('b', {}, T`Новая версия ${fresh.v}`), h('p', { className: 'note' }, up.STORE ? T('Плитки и настройки останутся на месте.') : T('Скачай архив, распакуй поверх старой папки и перезапусти Chrome.')),
+    h('div', { className: 'row' }, h('a', { className: 'btn', href: up.notes(fresh.v), target: '_blank', rel: 'noopener' }, T('Что нового')), btn(T('Позже'), async () => { await up.later(fresh.v); box.hidden = true; }), updateBtn('main')));
+}
+let asks = true;
+st.onChange(() => { if (st.cfg('askVersion') !== asks) { asks = st.cfg('askVersion'); news(); } });
+chrome.runtime.onUpdateAvailable.addListener(async d => { await up.ready(d.version); news(); });
+
 // ---------- запуск ----------
 sync.onStatus((s, why) => { const p = $('syncpill'); p.hidden = !(s.code === 'need' || s.code === 'error'); p.textContent = s.code === 'need' ? T('Подключить папку') : T('Синхронизация не идёт'); p.title = s.text; drawSettings(); if (why === 'images') { draw(); applyBg(); } });
 $('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') await sync.reconnect(); else { tab = 'data'; panel.hidden = false; drawSettings(); sync.sync(); } });
@@ -403,6 +425,6 @@ $('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') awa
 const toolbar = () => chrome.action.setPopup({ popup: st.cfg('button') === 'add' ? 'popup.html' : '' });
 st.onChange(why => { toolbar(); draw(); if (why !== 'local') wd.update(); applyBg(); drawSettings(); if (why === 'local') sync.syncSoon(); });
 await st.load(); toolbar(); for (const [id, title] of [['tiles', T('Открыть плитки')], ['add', T('Добавить этот сайт')]]) chrome.contextMenus.update(id, { title }).catch(() => {}); await draw(); await applyBg(true);
-sync.init(); tidy(); wd.update().then(wd.tidyUp);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync.sync(); wd.update(); } });
+sync.init(); tidy(); wd.update().then(wd.tidyUp); news();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync.sync(); wd.update(); news(); } });
 setInterval(() => { if (!document.hidden) { sync.sync(); wd.update(); } }, 60000);

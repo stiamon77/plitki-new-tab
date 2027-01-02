@@ -28,15 +28,19 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 
 ## Install
 
-**From the store:** open [Plitki in the Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai) and click **Add to Chrome**. It updates by itself.
+**From the store:** open [Plitki in the Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai) and click **Add to Chrome**. It updates by itself. If a new version is waiting for its tabs to close, Plitki shows a small window with an “Update” button.
 
-**From GitHub:** the full build, which can take page screenshots by itself. You update it by hand.
+**From GitHub:** the full build, which can take page screenshots by itself. Plitki tells you about a new version, and you update it by hand: unpack the archive over the old folder and restart Chrome.
 
 1. Download `plitki-<version>.zip` from [the latest release](https://github.com/stiamon77/plitki-new-tab/releases/latest), or build it yourself, and unpack it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `plitki` folder.
 
 Chrome 127 or newer.
+
+## Bugs and ideas
+
+Settings → **More** → **Report**: write what happened and Plitki opens a filled-in GitHub issue. Or go straight to [issues](https://github.com/stiamon77/plitki-new-tab/issues).
 
 ## Build
 

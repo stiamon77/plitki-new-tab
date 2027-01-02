@@ -5,7 +5,7 @@ import { cleanItems } from './stocks.js';
 
 export const DEFAULTS = {
   open: 'new', button: 'tiles', place: 'end', size: 190, titles: true, caption: 'name', quick: true, quickSize: 72, quickTitles: false, quickAlign: 'left', fontSize: 13, theme: 'dark',
-  bgMode: 'color', bgColor: '#17212b', bgImage: '', bgFit: 'cover', bgDim: 25, bgRotate: 'day', bgRandom: true, webTopics: 'night sky,space', webDark: true, webSource: 'wallhaven', autoLogo: true, autoShot: true,
+  bgMode: 'color', bgColor: '#17212b', bgImage: '', bgFit: 'cover', bgDim: 25, bgRotate: 'day', bgRandom: true, webTopics: 'night sky,space', webDark: true, webSource: 'wallhaven', autoLogo: true, autoShot: true, askVersion: true,
 };
 const blank = () => ({ groups: { main: { name: T('Главная'), o: 1, u: 1 } }, tiles: {}, settings: {}, widgets: {} });
 export let S = blank();

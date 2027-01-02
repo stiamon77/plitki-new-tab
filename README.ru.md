@@ -28,15 +28,19 @@ Plitki заменяет новую вкладку Chrome плитками тво
 
 ## Установка
 
-**Из магазина:** открой [Plitki в Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai) и нажми **Установить**. Обновляется само.
+**Из магазина:** открой [Plitki в Chrome Web Store](https://chromewebstore.google.com/detail/bljagpgiggfgigfjpdfdfamkcbodblai) и нажми **Установить**. Обновляется само. Если новая версия ждёт закрытия вкладок, Plitki покажет окошко с кнопкой «Обновить».
 
-**С GitHub:** полная сборка, она сама делает снимки страниц. Обновлять нужно вручную.
+**С GitHub:** полная сборка, она сама делает снимки страниц. О новой версии Plitki сообщит, а обновить нужно вручную: распакуй архив поверх старой папки и перезапусти Chrome.
 
 1. Скачай `plitki-<версия>.zip` из [последнего релиза](https://github.com/stiamon77/plitki-new-tab/releases/latest) или собери сам и распакуй.
 2. Открой `chrome://extensions` и включи **Режим разработчика**.
 3. Нажми **Загрузить распакованное расширение** и выбери папку `plitki`.
 
 Нужен Chrome 127 или новее.
+
+## Ошибки и идеи
+
+Настройки → **Ещё** → **Сообщить**: напиши, что случилось, и Plitki откроет готовое обращение на GitHub. Можно и сразу в [обращениях](https://github.com/stiamon77/plitki-new-tab/issues).
 
 ## Сборка
 

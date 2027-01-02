@@ -2,7 +2,7 @@
 
 Last updated: January 2, 2027
 
-Plitki has no server, no accounts, no analytics and no ads. The developer receives no data from the extension.
+Plitki has no server, no accounts, no analytics and no ads. The developer receives no data from the extension, except a report you choose to write and submit yourself.
 
 ## What is stored, and where
 
@@ -29,6 +29,8 @@ Requests go straight from your browser to the services below. They see your IP a
 | You add a Russian stocks tile | iss.moex.com | What you type in the search and the tickers you picked, about every 5 minutes while a new tab is open |
 | You turn on web wallpapers from Wallhaven | `wallhaven.cc` | The topics you picked |
 | You turn on web wallpapers from Unsplash | `unsplash.com` | The topics you picked, your own Unsplash key, and a notice that a photo was used (required by Unsplash) |
+| Full build from GitHub only, unless you switch “Tell me about new versions” off | api.github.com | A request for the latest version number, once a day at most, and not on the first day. Nothing about you or your tiles |
+| You click “Report” in the settings | GitHub, or the Chrome Web Store support page, opens in a new tab | The text you wrote and, if you leave the box ticked, the Plitki and browser versions, system, language, theme, number of tiles and window size. All of it is shown to you first. Tile addresses and keys are not included. Nothing is published until you submit it there, and GitHub reports are public |
 | You click “Search for image” | Google Search opens in a new tab | The tile name and the word “logo” |
 
 IP addresses and local names (`localhost`, `.local`, `.lan`, `.home`, `.internal`) are never looked up in catalogs.
@@ -49,7 +51,7 @@ Questions: https://github.com/stiamon77/plitki-new-tab/issues
 
 # Политика конфиденциальности — Plitki
 
-У Plitki нет сервера, аккаунтов, аналитики и рекламы. Разработчик не получает от расширения никаких данных.
+У Plitki нет сервера, аккаунтов, аналитики и рекламы. Разработчик не получает от расширения никаких данных, кроме сообщения, которое ты сам напишешь и отправишь.
 
 **Где лежат данные.** В браузере: плитки, картинки, в том числе снимки страниц, настройки, запас фонов и ключи Unsplash, Finnhub и Sparcero, если ты их ввёл. В выбранной тобой папке, если включена синхронизация: плитки, группы, настройки и картинки, но не ключи. На снимок попадает всё, что было видно на странице.
 
@@ -63,6 +65,8 @@ Questions: https://github.com/stiamon77/plitki-new-tab/issues
 - плитка курсов: запрос дневного файла с курсами к www.cbr-xml-daily.ru (к рублю) или cdn.jsdelivr.net (остальные; в адресе видна основная валюта), примерно раз в 2 часа, пока открыта новая вкладка;
 - плитка акций: текст поиска и выбранные бумаги. США — в finnhub.io вместе с твоим ключом, примерно раз в 5 минут; Европа — в sparcero.com вместе с твоим ключом, раз в 15 минут и только после разрешения; Россия — в iss.moex.com без ключа, раз в 5 минут. Всё это, пока открыта новая вкладка;
 - фоны из интернета: выбранные темы — в Wallhaven или Unsplash, для Unsplash ещё твой ключ и отметка об использовании фото;
+- только полная сборка с GitHub, если не выключено «Узнавать о новых версиях»: запрос номера последней версии к api.github.com, не чаще раза в день и не в первый день. О тебе и плитках там ничего нет;
+- «Сообщить» в настройках: в новой вкладке открывается GitHub или страница поддержки в магазине Chrome с твоим текстом и, если не снять галочку, со сведениями: версии Plitki и браузера, система, язык, тема, число плиток и размер окна. Всё это видно заранее, адресов плиток и ключей там нет. Пока ты не отправишь сообщение там, оно не опубликовано; обращения на GitHub видны всем;
 - «Искать картинку»: открывается поиск Google с названием плитки.
 
 Данные нужны только для показа новой вкладки, не продаются и не используются для рекламы. После удаления расширения всё, что хранилось в браузере, стирается; папка синхронизации остаётся у тебя.

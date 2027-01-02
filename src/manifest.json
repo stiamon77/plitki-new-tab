@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "Plitki",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "__MSG_description__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA39xd1Y3mZyapUSBEBzbB3kMuUxGgXhdwDgQcoMUIE2qTL/Gau/xpCFiXEmvz4WWz6fUvJxixi2kngEF+T/Dp8doPZKTsT53moEolFHovDcJYF4TzasTLoWkOpqWTb0jYpVIjG6T7d8oXSonxGh316tds34wMiWBSFdnuCh6+91mdZ+gOUs+ivu0tj3uIrB7aKlLjXhU6CwF3o0e2uM8dhTNXLzLxMA8UquXOBc5CokKQoxEN3j3uY/irPs76UNudgy33AjzSOQwFQdQYlmmh28i1iosmP0WxQD9zrKu8hpcToG548zAZkhogITWFNviKapGrRdeejoXsNTKTBIrkPQIDAQAB",
   "minimum_chrome_version": "127",

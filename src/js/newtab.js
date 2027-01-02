@@ -50,7 +50,7 @@ async function drawQuick() {
 }
 function widget(w) {
   const e = h('div', { className: 'q w', tabIndex: 0, role: 'button', draggable: true, title: wd.label(w), ariaLabel: wd.label(w), onclick: () => openCard(w.id), onkeydown: x => { if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); openCard(w.id); } },
-    oncontextmenu: x => { if (x.shiftKey) return; x.preventDefault(); openMenu([[T('Изменить'), () => editWidget(w.id)], [T('Обновить сейчас'), guard(() => wd.update(w.id, true))], [T('Скрыть'), () => { st.set('widgets', w.id, { off: 1 }); return st.commit(); }], [T('Удалить'), () => drop('widgets', [w.id], T`Погода «${w.name}» удалена`), 1]], x); } }, wd.face(w), st.cfg('quickTitles') ? h('span', { className: 'qname' }, w.name) : null);
+    oncontextmenu: x => { if (x.shiftKey) return; x.preventDefault(); openMenu([[T('Изменить'), () => editWidget(w.id)], [T('Обновить сейчас'), guard(() => wd.update(w.id, true))], [T('Скрыть'), () => { st.set('widgets', w.id, { off: 1 }); return st.commit(); }], [T('Удалить'), () => dropWidget(w), 1]], x); } }, wd.face(w), st.cfg('quickTitles') ? h('span', { className: 'qname' }, wd.caption(w)) : null);
   e.dataset.q = w.id; return e;
 }
 const card = $('card'); let carded = null;
@@ -59,8 +59,9 @@ function openCard(id) {
   card.replaceChildren(h('div', {}, wd.card(w, () => { card.hidden = true; editWidget(id); }))); card.ariaLabel = wd.label(w); card.hidden = false; carded = id;
   const r = at.getBoundingClientRect(); card.style.left = Math.max(8, Math.min(r.left, innerWidth - card.offsetWidth - 8)) + 'px'; card.style.top = r.bottom + 8 + 'px';
 }
-function editWidget(id) {
-  const d = $('ask'); wd.mountWeather(d, { id, done: async x => { d.close(); if (x) { await wd.update(x); wd.tidyUp(); } } }); d.showModal();
+const dropWidget = w => drop('widgets', [w.id], T`Удалено: ${wd.name(w)}`);
+function editWidget(id, kind) {
+  const d = $('ask'); wd.mount(d, kind, { id, done: async x => { d.close(); if (x) { await wd.update(x); wd.tidyUp(); } } }); d.showModal();
 }
 wd.onData(id => { drawQuick().then(() => { if (!card.hidden && carded === id) openCard(id); }); });
 let turn = 0;
@@ -206,9 +207,10 @@ const PART = {
     pick('open', T('Открывать сайт'), [['cur', T('В этой вкладке')], ['new', T('В новой вкладке')], ['bg', T('В новой, в фоне')]])],
   quick: () => [check('quick', T('Показывать ряд'), st.quick().length ? T`Плиток в ряду: ${st.quick().length}. Порядок меняется перетаскиванием.` : T('Пока пусто. Добавить плитку: правой кнопкой по ней → «В быстрый доступ», или галочкой в окне плитки.')),
     st.cfg('quick') ? [range('quickSize', T('Размер'), 36, 160), check('quickTitles', T('Подписи')), seg('quickAlign', T('Расположение'), [['left', T('Слева')], ['center', T('По центру')]])] : null],
-  info: () => [st.widgets().map(w => line(T('Погода: ') + w.name, h('span', { className: 'val' }, key(h('button', { type: 'button', className: 'btn', onclick: () => editWidget(w.id) }, T('Изменить')), 'edit-' + w.id),
-    key(h('input', { type: 'checkbox', className: 'switch', role: 'switch', ariaLabel: T('Погода: ') + w.name, checked: !w.off, onchange: async e => { st.set('widgets', w.id, { off: e.target.checked ? 0 : 1 }); await st.commit(); wd.update(w.id); } }), 'on-' + w.id)))),
-    h('div', { className: 'row' }, btn(T('Добавить погоду'), () => editWidget())), st.widgets().length ? h('p', { className: 'note' }, T('Плитки стоят в верхнем ряду и двигаются перетаскиванием. Удалить: правой кнопкой по плитке.')) : null],
+  info: () => [st.widgets().map(w => line(wd.name(w), h('span', { className: 'val acts' }, key(h('button', { type: 'button', className: 'btn x', title: T('Изменить'), ariaLabel: T`Изменить: ${wd.name(w)}`, onclick: () => editWidget(w.id) }, '✎'), 'edit-' + w.id),
+    key(h('button', { type: 'button', className: 'btn x', title: T('Удалить'), ariaLabel: T`Удалить: ${wd.name(w)}`, onclick: () => dropWidget(w) }, '✕'), 'del-' + w.id),
+    key(h('input', { type: 'checkbox', className: 'switch', role: 'switch', ariaLabel: wd.name(w), checked: !w.off, onchange: async e => { st.set('widgets', w.id, { off: e.target.checked ? 0 : 1 }); await st.commit(); wd.update(w.id); } }), 'on-' + w.id)))),
+    h('div', { className: 'row' }, h('span', { className: 'lab' }, T('Добавить:')), wd.kinds.map(([k, n]) => key(h('button', { type: 'button', className: 'btn', onclick: () => editWidget(null, k) }, n), 'add-' + k))), h('p', { className: 'note' }, T('Стоят в верхнем ряду, двигаются перетаскиванием. Каждого вида может быть несколько.'))],
   theme: () => seg('theme', T('Тема'), [['dark', T('Тёмная')], ['light', T('Светлая')]]),
   bg: () => {
     const m = st.cfg('bgMode'), name = sync.folderName(), s = sync.status;

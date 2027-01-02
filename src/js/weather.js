@@ -1,39 +1,17 @@
 // Погода для информационных плиток. Источник: Open-Meteo, без ключа. Запросы идут, только когда плитка включена.
 import { T, RU } from './i18n.js';
-import * as db from './db.js';
+import { json } from './feed.js';
 
-const FRESH = 30 * 6e4, RETRY = 6e4, failed = new Map();
-// Сервис изредка подвисает на первом запросе, поэтому пробуем дважды
-async function json(url, q) {
-  for (let last = false; ; last = true) {
-    try {
-      const r = await fetch(url + '?' + new URLSearchParams(q), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(last ? 9000 : 5000) });
-      if (!r.ok) throw Object.assign(new Error(r.status === 429 ? T('слишком много запросов, попробуй позже') : 'Open-Meteo ' + r.status), { final: true });
-      return await r.json();
-    } catch (e) { if (last || e.final || !navigator.onLine) throw e; }
-  }
-}
 export async function findCity(name) {
   const j = await json('https://geocoding-api.open-meteo.com/v1/search', { name, count: 8, language: RU ? 'ru' : 'en', format: 'json' });
   return (j.results ?? []).filter(c => Number.isFinite(c.latitude) && Number.isFinite(c.longitude)).map(c => ({ name: String(c.name), place: [...new Set([c.admin1, c.country])].filter(x => x && x !== c.name).join(', '), lat: +c.latitude.toFixed(3), lon: +c.longitude.toFixed(3) }));
 }
-const keyOf = w => `wx:${w.lat},${w.lon},${w.unit}`;
-export const saved = w => db.get('kv', keyOf(w));
-export const isOld = d => !d || Date.now() - d.at > FRESH;
-// Свежие данные или null, если обновлять рано. Одна вкладка спрашивает за всех.
-export const refresh = (w, now = false) => navigator.locks.request('plitki-' + keyOf(w), async () => {
-  const k = keyOf(w), had = await saved(w); if (!now && !isOld(had)) return had;
-  if (!now && Date.now() - (failed.get(k) ?? 0) < RETRY) return null;
-  try {
-    const j = await json('https://api.open-meteo.com/v1/forecast', { latitude: w.lat, longitude: w.lon, current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', timezone: 'auto', forecast_days: 5, ...(w.unit === 'f' ? { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph' } : { wind_speed_unit: 'ms' }) });
-    const c = j.current, n = x => Number.isFinite(x) ? x : null; if (!Number.isFinite(c?.temperature_2m)) throw new Error(T('в ответе нет погоды'));
-    const d = { at: Date.now(), t: c.temperature_2m, feels: n(c.apparent_temperature), code: n(c.weather_code) ?? 3, wind: n(c.wind_speed_10m), day: !!c.is_day,
-      days: (j.daily?.time ?? []).map((date, i) => ({ date: String(date), code: n(j.daily.weather_code?.[i]) ?? 3, max: n(j.daily.temperature_2m_max?.[i]), min: n(j.daily.temperature_2m_min?.[i]), wet: n(j.daily.precipitation_probability_max?.[i]) })) };
-    await db.put('kv', k, d); failed.delete(k); return d;
-  } catch (e) { failed.set(k, Date.now()); throw e; }
-});
-export async function forget(list) { // данные городов, которых больше нет
-  const live = new Set(list.map(keyOf)); for (const k of await db.keys('kv')) if (String(k).startsWith('wx:') && !live.has(k)) await db.del('kv', k);
+export const keyOf = w => `wx:${w.lat},${w.lon},${w.unit}`;
+export async function load(w) {
+  const j = await json('https://api.open-meteo.com/v1/forecast', { latitude: w.lat, longitude: w.lon, current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', timezone: 'auto', forecast_days: 5, ...(w.unit === 'f' ? { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph' } : { wind_speed_unit: 'ms' }) });
+  const c = j.current, n = x => Number.isFinite(x) ? x : null; if (!Number.isFinite(c?.temperature_2m)) throw new Error(T('в ответе нет погоды'));
+  return { t: c.temperature_2m, feels: n(c.apparent_temperature), code: n(c.weather_code) ?? 3, wind: n(c.wind_speed_10m), day: !!c.is_day,
+    days: (j.daily?.time ?? []).map((date, i) => ({ date: String(date), code: n(j.daily.weather_code?.[i]) ?? 3, max: n(j.daily.temperature_2m_max?.[i]), min: n(j.daily.temperature_2m_min?.[i]), wet: n(j.daily.precipitation_probability_max?.[i]) })) };
 }
 export const deg = (x, unit) => x === null || x === undefined ? '–' : (Math.round(x) > 0 && unit !== 'f' ? '+' : Math.round(x) < 0 ? '−' : '') + Math.abs(Math.round(x)) + '°';
 

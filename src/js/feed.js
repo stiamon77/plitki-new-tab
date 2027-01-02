@@ -1,0 +1,31 @@
+// Общее для информационных плиток: запрос с повтором и запас в браузере, один на все вкладки.
+import { T } from './i18n.js';
+import * as db from './db.js';
+
+const RETRY = 6e4, failed = new Map();
+// Сервер изредка подвисает на первом запросе или отказывает из-за общего адреса (VPN, офис): пробуем ещё.
+// К одному серверу ходим по очереди.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+export const json = (url, q) => navigator.locks.request('plitki-net:' + new URL(url).hostname, () => ask(url, q));
+async function ask(url, q) {
+  for (let n = 1; ; n++) {
+    let busy = false;
+    try {
+      const r = await fetch(q ? url + '?' + new URLSearchParams(q) : url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(n > 1 ? 9000 : 5000) });
+      if (r.ok) return await r.json();
+      busy = r.status === 429; if (!busy) n = 9;
+      throw new Error(busy ? T('сервер занят, повторю через минуту') : `${new URL(url).hostname}: ${r.status}`);
+    } catch (e) { if (n >= (busy ? 3 : 2) || !navigator.onLine) throw e; await wait(n * 1500); }
+  }
+}
+export const saved = k => db.get('kv', k);
+// Свежие данные или null, если после неудачи пробовать ещё рано.
+export const fetched = (k, fresh, now, load) => navigator.locks.request('plitki-' + k, async () => {
+  const had = await saved(k); if (!now && had && Date.now() - had.at < fresh) return had;
+  if (!now && Date.now() - (failed.get(k) ?? 0) < RETRY) return null;
+  try { const d = { ...await load(), at: Date.now() }; await db.put('kv', k, d); failed.delete(k); return d; }
+  catch (e) { failed.set(k, Date.now()); throw e; }
+});
+export async function forget(live) { // запас плиток, которых больше нет
+  for (const k of await db.keys('kv')) if (/^(wx|fx):/.test(k) && !live.has(k)) await db.del('kv', k);
+}

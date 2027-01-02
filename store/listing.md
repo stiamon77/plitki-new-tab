@@ -9,7 +9,7 @@
 Plitki turns your new tab into tiles of the sites you use. No ads, no accounts, no tracking.
 
 • Tiles in groups, plus a row of small quick-access tiles
-• Weather tiles in the same row: any city, five days ahead
+• Info tiles in the same row: weather for any city, exchange rates
 • Logos found in open catalogs or on the site itself, page screenshots, or your own pictures
 • Sync through your own folder: Google Drive, Nextcloud, Dropbox or any other
 • Wallpapers: a color, your picture, your folder, or photos by topic from Wallhaven and Unsplash
@@ -25,7 +25,7 @@ Open source, GPL-3.0: https://github.com/stiamon77/plitki-new-tab
 Plitki превращает новую вкладку в плитки твоих сайтов. Без рекламы, аккаунтов и слежки.
 
 • Плитки по группам и ряд маленьких плиток быстрого доступа
-• Плитки погоды в том же ряду: любой город, прогноз на пять дней
+• Информационные плитки в том же ряду: погода в любом городе и курсы валют
 • Логотипы из открытых каталогов или с самого сайта, снимки страниц, свои картинки
 • Синхронизация через свою папку: Google Диск, Nextcloud, Dropbox или любую другую
 • Фоны: цвет, своя картинка, своя папка или фото по темам из Wallhaven и Unsplash
@@ -44,7 +44,7 @@ Plitki превращает новую вкладку в плитки твоих
 ## Privacy practices
 
 **Single purpose**
-Replaces the new tab page with tiles of the user's own sites, arranged in groups over a wallpaper, with optional weather tiles in the top row.
+Replaces the new tab page with tiles of the user's own sites, arranged in groups over a wallpaper, with optional weather and exchange-rate tiles in the top row.
 
 **activeTab**
 When the user chooses to add the open page as a tile from the toolbar icon (its right-click menu, or a click if set so in settings), the extension reads that page's icon and logo links and takes one screenshot for the tile image. Nothing happens without that action.

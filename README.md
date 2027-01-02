@@ -36,7 +36,7 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `plitki` folder.
 
-Chrome 122 or newer.
+Chrome 127 or newer.
 
 ## Build
 

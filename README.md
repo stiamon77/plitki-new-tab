@@ -12,8 +12,9 @@ Plitki (Russian for “tiles”) replaces Chrome's new tab page with tiles of yo
 
 | | |
 |---|---|
-| ![Tile editor](store/en/2-edit.png)<br>Tile editor | ![Wallpapers by topic or from your folder](store/en/3-wallpaper.png)<br>Wallpapers by topic or from your folder |
-| ![Sync through your own folder](store/en/4-sync.png)<br>Sync through your own folder | ![Light theme](store/en/5-light.png)<br>Light theme |
+| ![Weather, sun, moon and geomagnetic storms](store/en/2-weather.png)<br>Weather, sun, moon and geomagnetic storms | ![Stocks: US, Europe, Moscow Exchange](store/en/3-stocks.png)<br>Stocks: US, Europe, Moscow Exchange |
+| ![Wallpapers by topic or from your folder](store/en/4-wallpaper.png)<br>Wallpapers by topic or from your folder | ![Sync through your own folder, light theme](store/en/5-sync.png)<br>Sync through your own folder, light theme |
+| ![Tile editor](docs/img/en/edit.png)<br>Tile editor | |
 
 ## What it does
 

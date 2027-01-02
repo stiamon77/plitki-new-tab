@@ -256,6 +256,14 @@ function drawSettings() {
     tab !== 'data' && (s.code === 'need' || s.code === 'error') ? h('div', { className: 'alert' }, h('span', {}, s.text), s.code === 'need' ? btn(T('Дать доступ'), guard(sync.reconnect)) : null) : '', h('div', { role: 'tabpanel' }, TABS[tab][1]()));
   panel.scrollTop = top; if (was) panel.querySelector(`[data-f="${CSS.escape(was)}"]`)?.focus({ preventScroll: true });
 }
+// Окно настроек стоит по центру; чтобы увидеть плитки под ним, его двигают за заголовок
+panel.addEventListener('pointerdown', e => {
+  if (e.button || !e.target.closest('.head') || e.target.closest('button')) return;
+  const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, lim = (v, max) => Math.max(0, Math.min(v, max)); e.preventDefault(); panel.setPointerCapture(e.pointerId);
+  panel.onpointermove = m => { panel.style.left = lim(m.clientX - dx, innerWidth - r.width) + 'px'; panel.style.top = lim(m.clientY - dy, innerHeight - 60) + 'px'; panel.style.transform = 'none'; };
+  panel.onpointerup = panel.onpointercancel = () => { panel.onpointermove = null; };
+});
+addEventListener('resize', () => { panel.style.left = panel.style.top = panel.style.transform = ''; });
 // Доступ к Wallhaven спрашиваем только здесь, по нажатию кнопки.
 let lack = [], hasKey = false;
 const recheck = async () => { ({ lack } = await sources()); hasKey = !!await getKey(); drawSettings(); };
@@ -398,6 +406,6 @@ $('syncpill').onclick = guard(async () => { if (sync.status.code === 'need') awa
 const toolbar = () => chrome.action.setPopup({ popup: st.cfg('button') === 'add' ? 'popup.html' : '' });
 st.onChange(why => { toolbar(); draw(); if (why !== 'local') wd.update(); applyBg(); drawSettings(); if (why === 'local') sync.syncSoon(); });
 await st.load(); toolbar(); for (const [id, title] of [['tiles', T('Открыть плитки')], ['add', T('Добавить этот сайт')]]) chrome.contextMenus.update(id, { title }).catch(() => {}); await draw(); await applyBg(true);
-sync.init(); tidy(); wd.update();
+sync.init(); tidy(); wd.update().then(wd.tidyUp);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync.sync(); wd.update(); } });
 setInterval(() => { if (!document.hidden) { sync.sync(); wd.update(); } }, 60000);

@@ -5,12 +5,25 @@ import { h } from './ui.js';
 import * as feed from './feed.js';
 import * as wx from './weather.js';
 import * as fx from './rates.js';
+import * as sky from './sky.js';
 
 const time = at => new Date(at).toLocaleTimeString(RU ? 'ru' : undefined, { hour: '2-digit', minute: '2-digit' });
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 const data = new Map(), errors = new Map(); // что показываем сейчас
 let changed = () => {}; export const onData = fn => { changed = fn; };
 
+// Подробности погоды: ветер, давление, солнце, луна, магнитное поле
+function facts(w, d) {
+  const unit = w.unit === 'f' ? T('миль/ч') : T('м/с'), m = sky.moon(), f = w.mag !== 0 && data.get('kp') ? sky.field(data.get('kp')) : null, press = wx.pressure(d, w.unit);
+  const row = (name, val, more, cls = '') => h('div', {}, h('span', {}, name), h('b', { className: cls }, val), more ? h('small', {}, more) : null);
+  const light = d.rise && d.set && d.rise !== d.set ? (([a, b]) => b - a)([d.rise, d.set].map(x => x.slice(0, 2) * 60 + +x.slice(3))) : 0, ahead = f?.top && sky.storm(f.top.kp) ? T`ждут бурю G${sky.storm(f.top.kp)} ${new Date(f.top.t).toLocaleDateString(RU ? 'ru' : 'en', { day: 'numeric', month: 'short' })}` : f?.top ? T`до Kp ${Math.round(f.top.kp)} за три дня` : '';
+  return h('div', { className: 'facts' },
+    d.wind !== null ? row(T('Ветер'), `${Math.round(d.wind)} ${unit}${d.from !== undefined && d.from !== null && Math.round(d.wind) ? ', ' + wx.side(d.from) : ''}`, d.gust ? T`порывы до ${Math.round(d.gust)}` : '') : null,
+    press ? row(T('Давление'), press) : null,
+    light > 0 ? [row(T('Восход'), d.rise, T`день ${Math.floor(light / 60)} ч ${light % 60} мин`), row(T('Закат'), d.set)] : null,
+    row(T('Луна'), [sky.moonIcon(m, w.lat < 0), m.name], T`освещена на ${Math.round(m.lit * 100)}%`),
+    f ? row(T('Магнитное поле'), sky.calm(f.kp), `Kp ${Math.round(f.kp)}${ahead ? ', ' + ahead : ''}`, sky.storm(f.kp) ? 'bad' : '') : null);
+}
 const KIND = {
   weather: {
     add: T('Погода'), fresh: 30 * 6e4, stale: 3 * 36e5, ...wx, name: w => T('Погода: ') + w.name, cap: w => w.name,
@@ -19,10 +32,10 @@ const KIND = {
     title: w => [w.name, w.place],
     card(w, d) {
       const day = (s, i) => i ? new Date(s + 'T12:00').toLocaleDateString(RU ? 'ru' : 'en', { weekday: 'short', day: 'numeric' }) : T('Сегодня');
-      return [h('div', { className: 'wxnow' }, wx.icon(d.code, d.day), h('b', {}, wx.deg(d.t, w.unit)), h('span', {}, wx.words(d.code), h('small', {}, [d.feels !== null ? T`ощущается как ${wx.deg(d.feels, w.unit)}` : '', d.wind !== null ? T`ветер ${Math.round(d.wind)} ${w.unit === 'f' ? T('миль/ч') : T('м/с')}` : ''].filter(Boolean).join(', ')))),
+      return [h('div', { className: 'wxnow' }, wx.icon(d.code, d.day), h('b', {}, wx.deg(d.t, w.unit)), h('span', {}, wx.words(d.code), d.feels !== null ? h('small', {}, T`ощущается как ${wx.deg(d.feels, w.unit)}`) : null)), facts(w, d),
         h('div', { className: 'wxdays' }, d.days.map((x, i) => h('div', { title: wx.words(x.code) }, h('span', {}, day(x.date, i)), wx.icon(x.code), h('b', {}, wx.deg(x.max, w.unit)), h('small', {}, wx.deg(x.min, w.unit)), h('small', { className: 'wet' }, x.wet ? x.wet + '%' : ' '))))];
     },
-    source: () => [link('https://open-meteo.com/', 'Open-Meteo.com'), ' (CC BY 4.0)'], mount: mountWeather,
+    source: w => [link('https://open-meteo.com/', 'Open-Meteo.com'), ' (CC BY 4.0)', w.mag !== 0 && data.get('kp') ? ['; ', T('магнитное поле: '), link('https://www.swpc.noaa.gov/products/planetary-k-index', 'NOAA')] : ''], mount: mountWeather,
   },
   rate: {
     add: T('Курсы валют'), fresh: 2 * 36e5, stale: 4 * 864e5, ...fx, name: w => T`Курсы к ${w.base}: ${w.codes.slice(0, 2).join(', ') + (w.codes.length > 2 ? ' +' + (w.codes.length - 2) : '')}`, cap: w => T`к ${w.base}`,
@@ -37,14 +50,19 @@ export const kinds = Object.entries(KIND).map(([k, x]) => [k, x.add]);
 const of = w => KIND[w.kind];
 export const name = w => of(w).name(w), caption = w => of(w).cap(w);
 
-export async function prepare() { for (const w of st.widgets()) { const d = await feed.saved(of(w).keyOf(w)); if (d) data.set(w.id, d); else data.delete(w.id); } }
+export async function prepare() { for (const w of st.widgets()) { const d = await feed.saved(of(w).keyOf(w)); if (d) data.set(w.id, d); else data.delete(w.id); } const k = await feed.saved(sky.KP); if (k) data.set('kp', k); }
+async function magnet(now) { // одно на все города; без него погода обойдётся
+  const on = st.widgets().filter(w => w.kind === 'weather' && !w.off && w.mag !== 0); if (!on.length) return;
+  try { const was = data.get('kp')?.at, d = await feed.fetched(sky.KP, sky.KP_FRESH, now, sky.loadKp); if (d && d.at !== was) { data.set('kp', d); on.forEach(w => changed(w.id)); } } catch (e) { console.warn('Kp', e.message); }
+}
 export async function update(only, now = false) {
+  magnet(false);
   await Promise.all(st.widgets().filter(w => !w.off && (!only || w.id === only)).map(async w => {
     try { const k = of(w), was = data.get(w.id)?.at, d = await feed.fetched(k.keyOf(w), k.fresh, now, () => k.load(w)); if (d) { errors.delete(w.id); data.set(w.id, d); if (d.at !== was) changed(w.id); } }
     catch (e) { errors.set(w.id, e.name === 'TimeoutError' || e instanceof TypeError ? T('сервер не отвечает') : e.message); changed(w.id); if (now) throw new Error(errors.get(w.id)); }
   }));
 }
-export const tidyUp = () => feed.forget(new Set(st.widgets().map(w => of(w).keyOf(w))));
+export const tidyUp = () => feed.forget(new Set([sky.KP, ...st.widgets().map(w => of(w).keyOf(w))]));
 export function face(w) {
   const d = data.get(w.id), old = d && Date.now() - d.at > of(w).stale;
   return h('div', { className: 'face' + (old ? ' old' : '') }, d ? of(w).face(w, d) : h('span', { className: 'wait' }, h('i', {}, caption(w)), h('small', {}, errors.get(w.id) ?? T('загружаю…'))));
@@ -81,7 +99,7 @@ function mountRates(root, { id, done }) {
 }
 // Окно: найти город и выбрать градусы
 function mountWeather(root, { id, done }) {
-  const old = id ? st.S.widgets[id] : null; let pick = old ? { name: old.name, place: old.place, lat: old.lat, lon: old.lon } : null, unit = old?.unit ?? 'c', turn = 0;
+  const old = id ? st.S.widgets[id] : null; let pick = old ? { name: old.name, place: old.place, lat: old.lat, lon: old.lon } : null, unit = old?.unit ?? 'c', turn = 0; const mag = h('input', { type: 'checkbox', className: 'switch', role: 'switch', ariaLabel: T('Магнитные бури'), checked: old?.mag !== 0 });
   const city = h('input', { type: 'text', value: old?.name ?? '', placeholder: T('Например, Ульяновск'), ariaLabel: T('Город'), maxLength: 80, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); find(); } } });
   const list = h('div', { className: 'cities', role: 'radiogroup', ariaLabel: T('Город') }), note = h('p', { className: 'note' }), save = h('button', { className: 'btn main', disabled: !pick }, old ? T('Сохранить') : T('Добавить'));
   const say = (s, bad) => { note.textContent = s; note.classList.toggle('err', !!bad); };
@@ -95,10 +113,10 @@ function mountWeather(root, { id, done }) {
   const units = h('div', { className: 'seg', role: 'group', ariaLabel: T('Градусы') }, [['c', '°C'], ['f', '°F']].map(([v, n]) => { const b = h('button', { type: 'button', onclick: () => { unit = v; units.childNodes.forEach(x => x.setAttribute('aria-pressed', x === b)); } }, n); b.setAttribute('aria-pressed', v === unit); return b; }));
   root.replaceChildren(h('form', { className: 'form', onsubmit: async e => {
     e.preventDefault(); if (!pick) return find();
-    done(await keep(id, { kind: 'weather', ...pick, unit }));
+    done(await keep(id, { kind: 'weather', ...pick, unit, mag: mag.checked ? 1 : 0 }));
   } }, h('h2', {}, T('Погода')), h('div', { className: 'row', style: 'flex-wrap:nowrap' }, city, h('button', { type: 'button', className: 'btn', onclick: find }, T('Найти'))), list, note,
-    h('div', { className: 'line' }, T('Градусы'), units),
-    h('p', { className: 'note' }, T('Название города и его координаты уходят на Open-Meteo.com. Твоё местоположение Plitki не определяет.')),
+    h('div', { className: 'line' }, T('Градусы'), units), h('div', { className: 'line' }, T('Магнитные бури'), mag),
+    h('p', { className: 'note' }, T('Название города и его координаты уходят на Open-Meteo.com. Данные о магнитном поле общие для всей планеты, их даёт NOAA. Твоё местоположение Plitki не определяет.')),
     h('div', { className: 'row end' }, h('button', { type: 'button', className: 'btn', onclick: () => done(null) }, T('Отмена')), save)));
   if (pick) show([pick]); city.focus(); city.select();
 }

@@ -22,6 +22,7 @@ Requests go straight from your browser to the services below. They see your IP a
 | You click “From the site”, or add an image by its address | That site | An ordinary page or image request |
 | You import from Speed Dial [FVD] with “Download previews” ticked | The sites where those previews are stored | An ordinary image request, without cookies |
 | You add a weather tile | geocoding-api.open-meteo.com, api.open-meteo.com | The city name you type, then its coordinates, about every 30 minutes while a new tab is open. Plitki never detects your location |
+| The same weather tile, unless you switch “Geomagnetic storms” off in it | services.swpc.noaa.gov | A request for the planet-wide Kp index, about once an hour. Nothing about you or your city |
 | You add an exchange-rates tile | www.cbr-xml-daily.ru (rates against the ruble), cdn.jsdelivr.net (everything else) | A request for the daily rates file, about every 2 hours while a new tab is open. For jsDelivr the file name holds the base currency |
 | You turn on web wallpapers from Wallhaven | `wallhaven.cc` | The topics you picked |
 | You turn on web wallpapers from Unsplash | `unsplash.com` | The topics you picked, your own Unsplash key, and a notice that a photo was used (required by Unsplash) |
@@ -55,6 +56,7 @@ Questions: https://github.com/stiamon77/plitki-new-tab/issues
 - «На самом сайте» и картинка по адресу: обычный запрос к этому сайту;
 - перенос из Speed Dial [FVD] с галочкой «Скачать превью»: обычный запрос картинки к сайтам, где она лежит, без cookie;
 - плитка погоды: на Open-Meteo.com уходят название города, которое ты впишешь, и его координаты, примерно раз в полчаса, пока открыта новая вкладка. Твоё местоположение Plitki не определяет;
+- та же плитка, если в ней не выключены «Магнитные бури»: запрос общего для планеты индекса Kp к services.swpc.noaa.gov, примерно раз в час, без города;
 - плитка курсов: запрос дневного файла с курсами к www.cbr-xml-daily.ru (к рублю) или cdn.jsdelivr.net (остальные; в адресе видна основная валюта), примерно раз в 2 часа, пока открыта новая вкладка;
 - фоны из интернета: выбранные темы — в Wallhaven или Unsplash, для Unsplash ещё твой ключ и отметка об использовании фото;
 - «Искать картинку»: открывается поиск Google с названием плитки.

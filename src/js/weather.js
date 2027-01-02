@@ -6,13 +6,18 @@ export async function findCity(name) {
   const j = await json('https://geocoding-api.open-meteo.com/v1/search', { name, count: 8, language: RU ? 'ru' : 'en', format: 'json' });
   return (j.results ?? []).filter(c => Number.isFinite(c.latitude) && Number.isFinite(c.longitude)).map(c => ({ name: String(c.name), place: [...new Set([c.admin1, c.country])].filter(x => x && x !== c.name).join(', '), lat: +c.latitude.toFixed(3), lon: +c.longitude.toFixed(3) }));
 }
-export const keyOf = w => `wx:${w.lat},${w.lon},${w.unit}`;
+export const keyOf = w => `wx:${w.lat},${w.lon},${w.unit},2`;
+const clock = s => /T\d\d:\d\d/.test(s) ? s.slice(11, 16) : ''; // время уже местное, по городу
 export async function load(w) {
-  const j = await json('https://api.open-meteo.com/v1/forecast', { latitude: w.lat, longitude: w.lon, current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max', timezone: 'auto', forecast_days: 5, ...(w.unit === 'f' ? { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph' } : { wind_speed_unit: 'ms' }) });
+  const j = await json('https://api.open-meteo.com/v1/forecast', { latitude: w.lat, longitude: w.lon, current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure,pressure_msl,is_day', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset', timezone: 'auto', forecast_days: 5, ...(w.unit === 'f' ? { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph' } : { wind_speed_unit: 'ms' }) });
   const c = j.current, n = x => Number.isFinite(x) ? x : null; if (!Number.isFinite(c?.temperature_2m)) throw new Error(T('в ответе нет погоды'));
-  return { t: c.temperature_2m, feels: n(c.apparent_temperature), code: n(c.weather_code) ?? 3, wind: n(c.wind_speed_10m), day: !!c.is_day,
+  return { t: c.temperature_2m, feels: n(c.apparent_temperature), code: n(c.weather_code) ?? 3, wind: n(c.wind_speed_10m), from: n(c.wind_direction_10m), gust: n(c.wind_gusts_10m), ground: n(c.surface_pressure), sea: n(c.pressure_msl), rise: clock(j.daily?.sunrise?.[0]), set: clock(j.daily?.sunset?.[0]), day: !!c.is_day,
     days: (j.daily?.time ?? []).map((date, i) => ({ date: String(date), code: n(j.daily.weather_code?.[i]) ?? 3, max: n(j.daily.temperature_2m_max?.[i]), min: n(j.daily.temperature_2m_min?.[i]), wet: n(j.daily.precipitation_probability_max?.[i]) })) };
 }
+const SIDES = [T('С'), T('СВ'), T('В'), T('ЮВ'), T('Ю'), T('ЮЗ'), T('З'), T('СЗ')];
+export const side = a => a === null || a === undefined ? '' : SIDES[Math.round(a / 45) % 8];
+// По-русски привычны миллиметры у земли, иначе гектопаскали или дюймы на уровне моря
+export const pressure = (d, unit) => RU ? (d.ground ? T`${Math.round(d.ground * .750062)} мм рт. ст.` : '') : !d.sea ? '' : unit === 'f' ? (d.sea * .02953).toFixed(2) + ' inHg' : Math.round(d.sea) + ' hPa';
 export const deg = (x, unit) => x === null || x === undefined ? '–' : (Math.round(x) > 0 && unit !== 'f' ? '+' : Math.round(x) < 0 ? '−' : '') + Math.abs(Math.round(x)) + '°';
 
 // Коды погоды WMO

@@ -50,7 +50,7 @@ export function clean(raw) {
     const row = { qo: +w.qo || 0, off: w.off ? 1 : 0 }, code = c => /^[A-Z]{3,5}$/.test(c);
     if (w.kind === 'rate') { const codes = [...new Set(Array.isArray(w.codes) ? w.codes.filter(code) : [])].slice(0, 6); return codes.length && code(w.base) ? { kind: 'rate', codes, base: w.base, ...row } : null; }
     const lat = +w.lat, lon = +w.lon; if (w.kind !== 'weather' || !(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
-    return { kind: 'weather', name: String(w.name ?? '').slice(0, 80), place: String(w.place ?? '').slice(0, 160), lat, lon, unit: w.unit === 'f' ? 'f' : 'c', ...row };
+    return { kind: 'weather', name: String(w.name ?? '').slice(0, 80), place: String(w.place ?? '').slice(0, 160), lat, lon, unit: w.unit === 'f' ? 'f' : 'c', mag: w.mag === 0 ? 0 : 1, ...row };
   });
   return out;
 }

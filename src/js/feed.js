@@ -2,7 +2,8 @@
 import { T } from './i18n.js';
 import * as db from './db.js';
 
-const RETRY = 6e4, failed = new Map();
+const RETRY = 45e3, // таймер страницы тикает раз в минуту
+   failed = new Map();
 // Сервер изредка подвисает на первом запросе или отказывает из-за общего адреса (VPN, офис): пробуем ещё.
 // К одному серверу ходим по очереди.
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -27,5 +28,5 @@ export const fetched = (k, fresh, now, load) => navigator.locks.request('plitki-
   catch (e) { failed.set(k, Date.now()); throw e; }
 });
 export async function forget(live) { // запас плиток, которых больше нет
-  for (const k of await db.keys('kv')) if (/^(wx|fx):/.test(k) && !live.has(k)) await db.del('kv', k);
+  for (const k of await db.keys('kv')) if (/^(wx|fx|kp):/.test(k) && !live.has(k)) await db.del('kv', k);
 }
